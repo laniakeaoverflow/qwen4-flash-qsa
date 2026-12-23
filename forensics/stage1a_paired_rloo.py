@@ -86,7 +86,19 @@ def cmd_rollout_cohort(
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
 
-    tok = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+    tok = AutoTokenizer.from_pretrained(model_path, subfolder="tokenizer", trust_remote_code=True) if (Path(model_path) / "tokenizer").is_dir() else AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+
+    def _encode_chat_prompt(user_text: str) -> list[int]:
+        msgs = [{"role": "user", "content": user_text}]
+        if hasattr(tok, "apply_chat_template") and getattr(tok, "chat_template", None):
+            try:
+                rendered = tok.apply_chat_template(
+                    msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False
+                )
+            except TypeError:
+                rendered = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+            return [int(x) for x in tok.encode(rendered, add_special_tokens=False)]
+        return [int(x) for x in tok.encode(user_text, add_special_tokens=True)]
     patch_vllm_qsa_canonical_sort(enable=True)
     patch_vllm_lora_reduction_mode("kernel")
     llm = make_llm(model_path, enable_lora=True, max_model_len=8192)
@@ -116,7 +128,7 @@ def cmd_rollout_cohort(
                 if spec.problem.problem_id in already:
                     continue
                 prompt_text = build_long_context_repair_prompt(spec, context_blocks=18)
-                prompt_ids = tok.encode(prompt_text, add_special_tokens=True)
+                prompt_ids = _encode_chat_prompt(prompt_text)
 
                 group_rollouts = []
                 rewards = []
@@ -231,7 +243,7 @@ def cmd_rollout_cohort(
         probe_records = []
         for p_idx, pspec in enumerate(probe_specs):
             p_text = build_long_context_repair_prompt(pspec, context_blocks=18)
-            p_ids = tok.encode(p_text, add_special_tokens=True)
+            p_ids = _encode_chat_prompt(p_text)
             # Use verified reference solution tokens as fixed probe response so probe responses are
             # realistic, clean, deterministic, and strictly disjoint from training problems!
             ref_text = f"```python\n{pspec.reference_solution}```\n"

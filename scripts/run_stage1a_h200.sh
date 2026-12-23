@@ -17,7 +17,7 @@ export VLLM_ENABLE_V1_MULTIPROCESSING=0
 export HF_HUB_ENABLE_HF_TRANSFER=1
 
 echo "=== [0/4] Prepare WikiText-103 fixtures (16K, 32K, 131K) + Diagnostic LoRAs ==="
-python3 benchmarks/run.py prepare-text --model-dir "${SNAP}" --cache-dir "${ROOT}/cache/stage1a" --lengths 16384 32768 131072
+python3 benchmarks/run.py prepare-text --cache-dir "${ROOT}/cache/stage1a" --lengths 16384 32768 131072
 python3 -m forensics.h200_stage0_pilot make-diag-loras --snapshot-dir "${SNAP}" --out-dir "${DIAG}"
 
 ZERO_LORA="${DIAG}/qsa_suffix_zero_r32"
@@ -63,7 +63,7 @@ python3 -m forensics.stage1a_factorial replay \
 echo "=== [3/4] EXP 2: Verifiable code-repair cohort rollout + paired RLOO arms (lr=0, 2e-5, 5e-5) ==="
 python3 -m forensics.stage1a_paired_rloo rollout-cohort \
   --model-path "${SNAP}" --zero-lora "${ZERO_LORA}" \
-  --out-dir "${OUT}/exp2_paired_rloo" --completions-per-problem 4 --max-new-tokens 512 --target-mixed-problems 4
+  --out-dir "${OUT}/exp2_paired_rloo" --completions-per-problem 4 --max-new-tokens 768 --target-mixed-problems 4
 
 python3 -m forensics.stage1a_paired_rloo hf-h15 \
   --snapshot-dir "${SNAP}" --out-dir "${OUT}/exp2_paired_rloo"

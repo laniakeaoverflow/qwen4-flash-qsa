@@ -22,8 +22,8 @@ def test_all_12_repair_problems_fail_buggy_and_pass_reference() -> None:
     specs = get_repair_problems()
     train = get_repair_problems("train")
     probe = get_repair_problems("probe")
-    assert len(specs) == 12
-    assert len(train) == 8 and len(probe) == 4
+    assert len(specs) == 18
+    assert len(train) == 14 and len(probe) == 4
     # Strictly disjoint problem IDs
     assert set(s.problem.problem_id for s in train).isdisjoint(s.problem.problem_id for s in probe)
 
