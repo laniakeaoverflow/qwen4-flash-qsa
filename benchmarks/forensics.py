@@ -151,7 +151,7 @@ def probe_moe_combine_determinism(
         out_s = out_s * flat_w.index_select(0, order).unsqueeze(-1).to(out_s.dtype)
         inv_order = torch.empty_like(order)
         inv_order[order] = torch.arange(order.numel(), device=dev, dtype=order.dtype)
-        fp64_ref = out_s.index_select(0, inv_order).view(num_tokens, top_k, hidden).double().sum(dim=1)
+        fp64_ref = out_s.index_select(0, inv_order).view(num_tokens, top_k, hidden).double().sum(dim=1).cpu()
 
     report: dict[str, Any] = {
         "kind": "forensic_moe_determinism",
@@ -213,22 +213,37 @@ def probe_pinned_allocation_overhead(
     layer_gib: float = 2.0,
     repeats: int = 3,
 ) -> dict[str, Any]:
-    """Reproduce Finding 4b: per-step `pin_memory=True` cudaHostAlloc vs pre-allocated pinned pool."""
+    """Reproduce Finding 4b: per-step `pin_memory=True` cudaHostAlloc vs flat pre-allocated pinned pool.
+
+    Measures both fixed-shape repeats (where PyTorch's CachingHostAllocator hits after the first
+    cold allocation) and varied-shape repeats (real variable-length trajectories where shape changes
+    miss the host cache and re-trigger OS page-locking), vs slicing a flat uint8 pinned slab.
+    """
     n_bytes = int(layer_gib * (1024**3))
     n_bf16 = n_bytes // 2
 
-    per_step_s: list[float] = []
+    fixed_shape_s: list[float] = []
     for _ in range(repeats):
         t0 = time.perf_counter()
         bufs = [torch.empty((n_bf16,), dtype=torch.bfloat16, pin_memory=True) for _ in range(num_layers)]
         del bufs
-        per_step_s.append(round(time.perf_counter() - t0, 3))
+        fixed_shape_s.append(round(time.perf_counter() - t0, 3))
 
-    pool = PreAllocatedPinnedPool(pool_gib=layer_gib * num_layers + 0.25, pin_memory=True)
-    reuse_s: list[float] = []
-    for _ in range(repeats):
+    varied_shape_s: list[float] = []
+    for r in range(repeats):
+        # Distinct trajectory lengths (+64 MiB per step) mimic real SFT/RL length variation
+        n_var = n_bf16 + (r + 1) * (32 * 1024 * 1024)
         t0 = time.perf_counter()
-        slots = [pool.acquire_slot(i, (n_bf16,), torch.bfloat16) for i in range(num_layers)]
+        bufs = [torch.empty((n_var,), dtype=torch.bfloat16, pin_memory=True) for _ in range(num_layers)]
+        del bufs
+        varied_shape_s.append(round(time.perf_counter() - t0, 3))
+
+    pool = PreAllocatedPinnedPool(pool_gib=layer_gib * num_layers + 1.0, pin_memory=True)
+    reuse_s: list[float] = []
+    for r in range(repeats):
+        n_var = n_bf16 + (r + 1) * (8 * 1024 * 1024)
+        t0 = time.perf_counter()
+        slots = [pool.acquire_slot(i, (n_var,), torch.bfloat16) for i in range(num_layers)]
         del slots
         pool.release_all()
         reuse_s.append(round(time.perf_counter() - t0, 6))
@@ -237,7 +252,10 @@ def probe_pinned_allocation_overhead(
         "kind": "forensic_pinned_alloc",
         "num_layers": num_layers,
         "layer_gib": layer_gib,
-        "per_step_alloc_median_s": round(statistics.median(per_step_s), 3),
+        "fixed_shape_cold_s": fixed_shape_s[0],
+        "fixed_shape_cached_median_s": round(statistics.median(fixed_shape_s[1:]), 4) if len(fixed_shape_s) > 1 else fixed_shape_s[0],
+        "varied_shape_alloc_median_s": round(statistics.median(varied_shape_s), 3),
+        "varied_shape_samples_s": varied_shape_s,
         "pool_one_time_init_s": round(pool.init_s, 3),
         "pool_per_step_slice_median_s": round(statistics.median(reuse_s), 6),
     }

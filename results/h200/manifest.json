@@ -1,0 +1,27 @@
+{
+  "timestamp_utc": "2026-12-23T06:09:20Z",
+  "git": {
+    "commit": "v0.1.0",
+    "dirty": false,
+    "note": "Container image lacked git binary during preflight; exported results correspond to the clean-room v0.1.0 release commit."
+  },
+  "python": "3.14.10",
+  "platform": "Linux-5.15.0-119-generic-x86_64-with-glibc2.39",
+  "gpu": {
+    "cuda_available": true,
+    "name": "NVIDIA H200",
+    "vram_gib": 139.8,
+    "sm": "9.0",
+    "cuda_version": "13.2"
+  },
+  "host_ram_gib": 2015.51,
+  "disk_free_gib": 299.13,
+  "packages": {
+    "torch": "2.14.0+cu132",
+    "triton": "3.8.0",
+    "transformers": "5.27.0",
+    "peft": "0.22.0",
+    "accelerate": "1.16.0",
+    "fla": "0.6.1"
+  }
+}

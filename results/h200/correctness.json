@@ -1,0 +1,49 @@
+{
+  "suite": "pytest tests/ (CPU + kernel + prefix + engine)",
+  "hardware": "1x NVIDIA H200 (139.8 GiB HBM3e, sm_90), CUDA 13.2, PyTorch 2.14.0+cu132, Triton 3.8.0",
+  "totals": {
+    "cpu": "19/19 passed",
+    "kernel_gpu": "27/27 passed (4.54s)",
+    "prefix_l0_l15_and_64k_ple": "1/1 passed (81.17s)",
+    "engine_24l_parity": "2/2 passed (93.61s)",
+    "overall": "49/49 passed"
+  },
+  "prefix_parity": {
+    "L0_GDN_T257_cos": 0.99997,
+    "L3_QSA_T257_cos": 1.0,
+    "L3_FlashQSA_T4097_cos": 0.999999,
+    "L0_L15_16layer_cos": 0.99147,
+    "PLE_64K_boundary_with_EOS_max_abs": 0.0
+  },
+  "engine_24l_parity_real_wikitext_h15": {
+    "T257": {
+      "iso_L16_GDN_dx_cos": 0.999916,
+      "iso_L16_GDN_min_param_cos": 0.999914,
+      "iso_L19_QSA_dx_cos": 0.999991,
+      "iso_L19_QSA_min_param_cos": 0.999965,
+      "loss_ref": 0.281335,
+      "loss_r9_gpu": 0.281335,
+      "loss_r9_offload": 0.281335,
+      "rel_loss_err": 0.000001,
+      "vs_ref_agg_grad_cos": 0.999957,
+      "vs_ref_worst_param_cos": 0.999861,
+      "offload_vs_gpu_agg_grad_cos": 0.999954,
+      "offload_vs_gpu_worst_param_cos": 0.999841
+    },
+    "T4097": {
+      "iso_L16_GDN_dx_cos": 0.999716,
+      "iso_L16_GDN_min_param_cos": 0.999702,
+      "iso_L19_FlashQSA_dx_cos": 0.999808,
+      "iso_L19_FlashQSA_min_param_cos": 0.999378,
+      "loss_ref": 1.830049,
+      "loss_r9_gpu": 1.832412,
+      "loss_r9_offload": 1.832412,
+      "rel_loss_err": 0.001291,
+      "vs_ref_agg_grad_cos": 0.979771,
+      "vs_ref_worst_param_cos": 0.942253,
+      "offload_vs_gpu_agg_grad_cos": 0.999945,
+      "offload_vs_gpu_worst_param_cos": 0.99979,
+      "note": "T=4097 exercises 6 sparse Triton Flash-QSA layers, seg_size=2048 including a trailing T_seg=1 segment, host-pinned offload under VRAM churn, and closed-form chunked CE. Across 24 256-expert top-8 MoE layers, switching QSA kernels from HF SDPA to Triton Flash-QSA flips a small fraction of BF16 router choices while preserving 0.129% loss parity and 0.999945 offload-vs-all-GPU parity."
+    }
+  }
+}

@@ -209,8 +209,19 @@ def cmd_prefix(args: argparse.Namespace) -> int:
     )
     model.eval()
     prefix_end = int(cfg["architecture"]["prefix_end_layer"])
+    # Free unused L16..L39, visual encoder, and lm_head (~40 GiB VRAM headroom for 842K caching)
+    lm = model.model.language_model
+    for li in range(prefix_end, len(lm.layers)):
+        lm.layers[li] = torch.nn.Identity()
+    if hasattr(model.model, "visual"):
+        model.model.visual = torch.nn.Identity()
+    if hasattr(model, "lm_head"):
+        model.lm_head = torch.nn.Identity()
+    gc.collect()
+    torch.cuda.empty_cache()
+
     patch_prefix_layers_for_extreme_context(
-        model.model.language_model,
+        lm,
         prefix_end_layer=prefix_end,
         seg_size=int(cfg["engine"]["seg_size"]),
         ple_chunk_size=int(cfg["architecture"]["ple_chunk_size"]),
@@ -261,8 +272,8 @@ def cmd_train(args: argparse.Namespace) -> int:
 
     from engine.model import get_fla_delta_fn, load_suffix_model_with_fp32_lora
     from engine.offload import PreAllocatedPinnedPool
-    from engine.prefix import build_cache_metadata, load_prefix_cache
-    from engine.suffix import compute_qsa_top_groups_only, run_r9_stack_backward
+    from engine.prefix import build_cache_metadata, load_prefix_cache, validate_cache_metadata
+    from engine.suffix import compute_qsa_top_groups_only, gdn_layer_forward_segmented, run_r9_stack_backward
     from .inputs import measure_rho_64
 
     os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
@@ -311,24 +322,31 @@ def cmd_train(args: argparse.Namespace) -> int:
             prefix_end_layer=int(cfg["architecture"]["prefix_end_layer"]),
             shape=tuple(pack["h_boundary"].shape),
         )
-        load_prefix_cache(pack_path, expected_metadata=expected)
+        validate_cache_metadata(pack["metadata"], expected)
 
         h_cpu = pack["h_boundary"]
         cos_gpu = pack["cos"].cuda(non_blocking=True)
         sin_gpu = pack["sin"].cuda(non_blocking=True)
         labels_gpu = pack["input_ids"].cuda(non_blocking=True)
 
-        # Measure real learned QSA route expansion rho_64 on L19 once at 432K!
+        # Measure real learned QSA route expansion rho_64 on L19's true post-L18 input at 432K!
         if L == 432821:
             qsa_l = active_lm.layers[19]
             if hasattr(qsa_l, "self_attn"):
-                h_tmp = h_cpu.cuda()
-                topg_real = compute_qsa_top_groups_only(
-                    qsa_l.self_attn.indexer, h_tmp, qsa_l.attn_hyper_connection, cos_gpu, sin_gpu
-                )
-                rho_real = measure_rho_64(topg_real)
-                _append_jsonl(metrics_path, {"kind": "public_route_rho", "T": L, "layer": 19, **rho_real})
-                del h_tmp, topg_real
+                with torch.no_grad():
+                    h_tmp = h_cpu.cuda()
+                    for gdn_li in (16, 17, 18):
+                        h_next, _ = gdn_layer_forward_segmented(
+                            active_lm.layers[gdn_li], h_tmp, seg_size=int(cfg["engine"]["seg_size"]), delta_fn=delta_fn
+                        )
+                        del h_tmp
+                        h_tmp = h_next
+                    topg_real = compute_qsa_top_groups_only(
+                        qsa_l.self_attn.indexer, h_tmp, qsa_l.attn_hyper_connection, cos_gpu, sin_gpu
+                    )
+                    rho_real = measure_rho_64(topg_real)
+                    _append_jsonl(metrics_path, {"kind": "public_route_rho", "T": L, "layer": 19, **rho_real})
+                    del h_tmp, topg_real
                 torch.cuda.empty_cache()
 
         step_records: list[dict[str, Any]] = []

@@ -380,17 +380,26 @@ def triton_flash_qsa_bwd(
     dk_hf = dK_fp32.transpose(0, 1) if orig_kv == "token_major" else dK_fp32
     dv_hf = dV_fp32.transpose(0, 1) if orig_kv == "token_major" else dV_fp32
 
-    if q_4d.stride() != o_4d.stride() or q_4d.stride() != do_4d.stride():
+    def _strides_compatible(shape: tuple[int, ...], s1: tuple[int, ...], s2: tuple[int, ...]) -> bool:
+        return all(a == b for dim, a, b in zip(shape, s1, s2) if dim > 1)
+
+    if not _strides_compatible(q_4d.shape, q_4d.stride(), o_4d.stride()) or not _strides_compatible(
+        q_4d.shape, q_4d.stride(), do_4d.stride()
+    ):
         raise ValueError(
-            f"Q/O/dO strides must match exactly: Q={q_4d.stride()}, O={o_4d.stride()}, dO={do_4d.stride()}"
+            f"Q/O/dO strides must match on all dims > 1: shape={tuple(q_4d.shape)}, "
+            f"Q={q_4d.stride()}, O={o_4d.stride()}, dO={do_4d.stride()}"
         )
     if dk_hf.dtype != torch.float32 or dv_hf.dtype != torch.float32:
         raise ValueError(f"dK_fp32 and dV_fp32 must be torch.float32, got {dk_hf.dtype}, {dv_hf.dtype}")
     if dk_hf.shape != k_hf.shape or dv_hf.shape != v_hf.shape:
         raise ValueError(f"dK/dV shapes must match K/V: dK={tuple(dk_hf.shape)}, K={tuple(k_hf.shape)}")
-    if dk_hf.stride() != k_hf.stride() or dv_hf.stride() != v_hf.stride():
+    if not _strides_compatible(k_hf.shape, k_hf.stride(), dk_hf.stride()) or not _strides_compatible(
+        v_hf.shape, v_hf.stride(), dv_hf.stride()
+    ):
         raise ValueError(
-            f"dK/dV strides must match K/V exactly: K={k_hf.stride()}, dK={dk_hf.stride()}, dV={dv_hf.stride()}"
+            f"dK/dV strides must match K/V on all dims > 1: shape={tuple(k_hf.shape)}, "
+            f"K={k_hf.stride()}, dK={dk_hf.stride()}, dV={dv_hf.stride()}"
         )
 
     n_q = int(q_4d.shape[0])

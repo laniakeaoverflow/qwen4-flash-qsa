@@ -208,12 +208,14 @@ def test_causality_fuzzing_100_cut_points_and_tail_disjointness(cuda_device: tor
     v_base = torch.randn(NUM_KV_HEADS, T, HEAD_DIM, device=cuda_device, dtype=torch.bfloat16)
     topg = _make_valid_random_topg(T, 32, T, seed=2026, device=cuda_device)
 
-    # Deliberately inject unfinished group `cg` & future groups (with validate=False) to prove kernel-level guard!
-    topg_hostile = topg.clone()
+    # Deliberately append unfinished group `cg` & future groups in EXTRA columns (with validate=False)
+    # without overwriting any valid groups in `topg`, to prove kernel-level causal & tail-disjointness guard!
+    topg_hostile = torch.full((T, 34), -1, device=cuda_device, dtype=torch.int32)
+    topg_hostile[:, :32] = topg
     for i in range(T):
         cg = (i + 1) // 4
-        topg_hostile[i, -1] = cg
-        topg_hostile[i, -2] = cg + 5
+        topg_hostile[i, 32] = cg
+        topg_hostile[i, 33] = cg + 5
 
     o_clean, _ = triton_flash_qsa_fwd(q_base, k_base, v_base, topg, kv_layout="head_first")
     o_hostile, _ = triton_flash_qsa_fwd(q_base, k_base, v_base, topg_hostile, kv_layout="head_first")

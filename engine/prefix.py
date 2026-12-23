@@ -26,7 +26,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from flash_qsa import triton_flash_qsa_fwd
-from .model import apply_rope_single, get_fla_delta_fn
+from .model import apply_rope_single, get_fla_delta_fn, patch_moe_grouped_mm
 
 CACHE_SCHEMA_VERSION = "qwen4_prefix_v1"
 
@@ -175,20 +175,33 @@ def wrap_chunked_ple_forward(
             out[:, s:e].copy_(y[:, trim:])
         return out
 
+    _cfwd._orig_ple_fwd = orig_ple_fwd  # type: ignore[attr-defined]
     return _cfwd
 
 
 def enable_cpu_ple_lookup(lm: nn.Module, prefix_end_layer: int) -> None:
-    """Remove Accelerate hooks on L0..L(prefix_end-1) and move the 40.96 GB PLE table to CPU."""
+    """Remove Accelerate hooks on L0..L(prefix_end-1) and keep the 40.96 GB PLE table on CPU."""
     from accelerate.hooks import remove_hook_from_module
+
+    def _force_hook_cpu(hook: Any) -> None:
+        if hook is None:
+            return
+        if hasattr(hook, "hooks"):
+            for h in hook.hooks:
+                _force_hook_cpu(h)
+        if hasattr(hook, "execution_device"):
+            hook.execution_device = torch.device("cpu")
+        if hasattr(hook, "original_devices") and isinstance(hook.original_devices, dict):
+            hook.original_devices = {k: torch.device("cpu") for k in hook.original_devices}
 
     for l_idx in range(prefix_end_layer):
         ly = lm.layers[l_idx]
-        remove_hook_from_module(ly, recurse=True)
         ple = getattr(ly, "ple", None)
-        if ple is None:
-            continue
-        ng = getattr(getattr(ple, "ple_embedding", None), "ngram_embedding", None)
+        ng = getattr(getattr(ple, "ple_embedding", None), "ngram_embedding", None) if ple is not None else None
+        if ng is not None:
+            for sub in ng.modules():
+                _force_hook_cpu(getattr(sub, "_hf_hook", None))
+        remove_hook_from_module(ly, recurse=True)
         if ng is not None:
             ng.to("cpu")
             if not getattr(ng, "_q4fq_cpu_ple_patched", False):
@@ -215,6 +228,7 @@ def patch_prefix_layers_for_extreme_context(
     """Patch frozen L0..L(prefix_end_layer-1) for zero-OOM caching up to 842K tokens."""
     fla_delta_fn = get_fla_delta_fn()
     enable_cpu_ple_lookup(lm, prefix_end_layer)
+    patch_moe_grouped_mm(lm.layers, list(range(prefix_end_layer)), enable=True)
 
     for l_idx in range(prefix_end_layer):
         ly = lm.layers[l_idx]
@@ -365,14 +379,21 @@ def patch_prefix_layers_for_extreme_context(
                         t_h = int(x.shape[1])
                         if t_h <= seg_size:
                             return fn(x)
-                        xs, hyps, injs = [], [], []
-                        for s in range(0, t_h, seg_size):
+                        a0, b0, c0 = fn(x[:, :seg_size, :])
+                        xs = torch.empty((a0.shape[0], t_h, *a0.shape[2:]), device=a0.device, dtype=a0.dtype)
+                        hyps = torch.empty((b0.shape[0], t_h, *b0.shape[2:]), device=b0.device, dtype=b0.dtype)
+                        injs = torch.empty((c0.shape[0], t_h, *c0.shape[2:]), device=c0.device, dtype=c0.dtype)
+                        xs[:, :seg_size].copy_(a0)
+                        hyps[:, :seg_size].copy_(b0)
+                        injs[:, :seg_size].copy_(c0)
+                        del a0, b0, c0
+                        for s in range(seg_size, t_h, seg_size):
                             e = min(s + seg_size, t_h)
                             a, b, c = fn(x[:, s:e, :])
-                            xs.append(a)
-                            hyps.append(b)
-                            injs.append(c)
-                        return torch.cat(xs, dim=1), torch.cat(hyps, dim=1), torch.cat(injs, dim=1)
+                            xs[:, s:e].copy_(a)
+                            hyps[:, s:e].copy_(b)
+                            injs[:, s:e].copy_(c)
+                        return xs, hyps, injs
                     return _hfwd
 
                 hc_mod.forward = _make_chunked_hc(orig_hc)

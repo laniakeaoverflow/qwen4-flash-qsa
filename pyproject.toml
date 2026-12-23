@@ -5,10 +5,40 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "qwen4-flash-qsa"
 version = "0.1.0"
-description = "Direct-gather Triton sparse attention and single-H200 extreme-context LoRA training for Qwen4-35B-A3B."
+description = "Direct-gather Triton Flash-QSA sparse attention kernel and single-H200 extreme-context (up to 842K tokens) FP32-LoRA training engine for Qwen4-35B-A3B."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
+keywords = [
+    "qwen4",
+    "qwen4-35b-a3b",
+    "flash-qsa",
+    "qwen-sparse-attention",
+    "sparse-attention",
+    "triton-kernel",
+    "flash-attention",
+    "long-context-training",
+    "extreme-context",
+    "single-gpu-training",
+    "h200",
+    "hopper",
+    "gated-deltanet",
+    "fla",
+    "moe",
+    "lora",
+    "fp32-lora",
+    "post-training",
+    "gpu-systems",
+    "pytorch",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "torch>=2.6.0",
 ]

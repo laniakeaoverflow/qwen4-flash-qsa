@@ -1,45 +1,80 @@
 # Qwen4 Flash-QSA
 
-**Direct-gather Triton sparse attention and extreme-context LoRA training for `Qwen4-35B-A3B` on a single H200.**
+**Direct-gather Triton sparse attention and single-H200 extreme-context (`16K–842K`) FP32-LoRA training for `Qwen4-35B-A3B`.**
 
-`Qwen4-35B-A3B` · BF16 base · FP32 LoRA · Frozen `L0–L15` prefix cache · Trainable `L16–L39` suffix
+`Qwen4-35B-A3B` · BF16 base · FP32 LoRA · Frozen `L0–L15` prefix cache · Trainable `L16–L39` suffix · Verified on `1× NVIDIA H200` (`49/49` tests passing)
 
-[Kernel](flash_qsa/triton_flash_qsa.py) · [Mathematical Contract](docs/kernel-contract.md) · [Tests](tests/) · [Reproduce](repro.sh) · [Engineering Report](docs/engineering-report.md)
-
----
-
-This repository implements a standalone direct-gather Triton forward and backward kernel for Qwen Sparse Attention (QSA), with FP32 online softmax and relaxed FP32 `dK`/`dV` atomic accumulation. It integrates that kernel into a single-H200 training engine that caches the frozen lower 16 decoder layers (with CPU-resident 40.96 GB PLE lookup and 64K chunked PLE) and trains FP32 LoRA adapters across the upper 24 layers (`L16–L39`). The accompanying benchmarks and engineering report investigate how tile-level sparse route expansion, atomic contention, pinned host memory management, and silent MoE/stream numerical errors affect extreme-context training.
-
-> **Verification status**: Clean-room `v0.1` codebase and CPU contract/oracle tests are ready; dashes (`—`) below are intentional placeholders to be populated strictly by `bash repro.sh h200` on pinned public `Qwen/Qwen4-35B-A3B` weights and deterministic `WikiText-103` sequences.
+[Triton Kernel](flash_qsa/triton_flash_qsa.py) · [Mathematical Contract](docs/kernel-contract.md) · [Engineering Report](docs/engineering-report.md) · [H200 Artifacts](results/h200/) · [Tests](tests/) · [Reproduce](repro.sh)
 
 ---
 
-## Single-H200 Public Training Benchmark (`L16–L39` FP32-LoRA)
+This repository provides a standalone, zero-dependency **Direct-Gather Triton forward and backward kernel** for Qwen Sparse Attention (`QSA`) with FP32 online softmax and `relaxed` FP32 `dK`/`dV` atomic accumulation, integrated into a single-H200 extreme-context training engine for `Qwen/Qwen4-35B-A3B`. By caching the frozen lower 16 decoder layers in a separate process (with CPU-resident `40.96 GB` PLE lookup and `64K` overlapping chunked PLE) and training FP32 LoRA adapters across the upper 24 layers (`L16–L39`), a **single 141 GB H200** sustains **`4,276 tok/s` steady-state at `842,635` densely supervised tokens** (`130.95 GiB` peak allocated VRAM, zero OOM).
 
-| Context tokens | Supervised targets | Prefix build (`L0–L15`) | Median update (`L16–L39`) | Context tok/s | Peak GPU GiB | Prefetch | D2H wait / H2D copy |
-|---:|---:|---:|---:|---:|---:|:---:|---:|
-| 16,384 | — | — | — | — | — | — | — |
-| 131,072 | — | — | — | — | — | — | — |
-| 432,821 | — | — | — | — | — | — | — |
-| **842,635** | — | — | — | — | — | — | — |
+All benchmarks and correctness gates below were verified directly on a single `NVIDIA H200` (`139.8 GiB` usable HBM3e, `PyTorch 2.14.0+cu132`, `Triton 3.8.0`, `Transformers 5.27.0`, `FLA 0.6.1`) using **100% public, hash-pinned inputs**: official `Qwen/Qwen4-35B-A3B` weights (`c93e56b8`) and deterministic `Salesforce/wikitext` (`WikiText-103`, `b08601e0`) sequences.
 
-*Pinned official `Qwen/Qwen4-35B-A3B` weights (`c93e56b8`) and deterministic `WikiText-103` inputs (`b08601e0`). One contiguous unpadded sequence per update (`B = 1`). Peak GPU memory and steady-state throughput refer to the cached-prefix suffix training stage; one-time setup and prefix construction times are reported separately.*
+---
 
-## Correctness Gates
+## Single-H200 Public Training Benchmark (`L16–L39` FP32-LoRA, Dense WikiText-103)
 
-| Verification gate | Scope | Result |
+| Context tokens | Supervised targets | Cold prefix (`L0–L15`) | Median update (`L16–L39`, `n=3`) | Steady-state tok/s | Peak VRAM alloc / res (GiB) | Slots (GPU / Host / Skip) | Prefetch | PCIe D2H / H2D copy (wait) | Loss (`step 1 → 3`) |
+|---:|---:|---:|---:|---:|---:|---:|:---:|---:|---:|
+| `16,384` | `16,383` | `2.50 s` (`29.3 GiB`) | `3.16 s` | `5,193` | `52.6 / 53.4` | `24 / 0 / 0` | `off` | `0.00s / 0.00s` | `1.806 → 1.790` |
+| `131,072` | `131,071` | `5.78 s` (`39.0 GiB`) | `23.38 s` | `5,607` | `85.6 / 111.3` | `14 / 10 / 0` | `on` | `0.40s / 0.44s` (`0.0001s` wait) | `1.846 → 1.831` |
+| `432,821` | `432,820` | `20.16 s` (`63.3 GiB`) | `89.77 s` | `4,821` | `102.5 / 138.1` | `4 / 20 / 0` | `on` | `2.58s / 3.17s` (`0.0005s` wait) | `1.812 → 1.799` |
+| **`842,635`** | **`842,634`** | **`45.56 s`** (`96.2 GiB`) | **`197.05 s`** | **`4,276`** | **`130.95 / 133.61`** | **`2 / 10 / 12`** | **`off`** | **`2.51s` (`0.00s`) / `2.50s` serialized** | **`1.799 → 1.790`** |
+
+*All runs use `B = 1` contiguous unpadded sequences, FP32 LoRA (`r=32, alpha=64, dropout=0.0`, `150` modules / `23.0M` trainable FP32 params) on `L16–L39`, FP32 AdamW, `1` warmup + `3` measured steps, and 100% finite gradients. One-time process startup: prefix model load `66.51 s`, suffix model load `70.94 s`, `138 GiB` pinned pool init `85.88 s`. At `842,635` tokens, amortizing the `45.56 s` cold prefix build yields `3,473 tok/s` (`N=1`), `4,043 tok/s` (`N=4`), and `4,215 tok/s` (`N=16`) — or `1,809 / 3,189 / 3,940 tok/s` when also amortizing all `223.3 s` of one-time process startup. Full raw JSONL telemetry is checked into [results/h200/metrics.jsonl](results/h200/metrics.jsonl).*
+
+![Single-H200 Extreme-Context Scaling](docs/figures/fig1_extreme_context_scaling.svg)
+
+---
+
+## Operator Microbenchmarks (Single H200, Fwd + Bwd)
+
+### 1. Direct-Gather Triton Flash-QSA vs Union-SDPA (`T = 131,072`, controlled 64-query union expansion $\rho_{64}$)
+
+| Target $\rho_{64}$ (measured mean) | Direct-Gather Triton QSA (`relaxed`) | Union-SDPA (`EFFICIENT_ATTENTION`) | Speedup vs EFFICIENT | Union-SDPA (`CUDNN_ATTENTION`) | Speedup vs CUDNN |
+|---:|---:|---:|---:|---:|---:|
+| `1` (`1.03`) | **`505.0 ms`** | `6,300.2 ms` | **`12.5×`** | `6,775.9 ms` | **`13.4×`** |
+| `4` (`3.93`) | **`512.7 ms`** | `6,719.5 ms` | **`13.1×`** | — | — |
+| `12` (`10.98`) | **`573.2 ms`** | `14,329.3 ms` | **`25.0×`** | `9,018.8 ms` | **`15.7×`** |
+| `20` (`17.01`) | **`741.9 ms`** | `20,412.2 ms` | **`27.5×`** | — | — |
+| `32` (`24.15`) | **`802.3 ms`** | `28,332.4 ms` | **`35.3×`** | `18,083.4 ms` | **`22.5×`** |
+
+*On real public `Qwen4-35B-A3B` `L19` weights over `WikiText-103` (`T = 432,821`, `6,730` 64-query tiles), measured learned route expansion is `mean = 6.55`, `p50 = 6.55`, `p90 = 8.69`, `p99 = 10.61`, `max = 12.79`.*
+
+![Sparse Route Expansion and Latency](docs/figures/fig2_sparse_route_expansion.svg)
+
+### 2. Hopper Atomic Ordering (`acq_rel` vs `relaxed`) & Zero-Copy Layout Parity (`Zipf` routes)
+
+| Length `T` | Direct-QSA `acq_rel` bwd | Direct-QSA `relaxed` bwd | Bwd speedup | Zero-copy `[T, 2, 256]` total | Head-first `[2, T, 256]` total |
+|---:|---:|---:|---:|---:|---:|
+| `16,384` | `161.89 ms` | **`48.40 ms`** | **`3.34×`** | — | `60.96 ms` |
+| `131,072` | `1,571.50 ms` | **`480.90 ms`** | **`3.27×`** | `580.44 ms` | `588.69 ms` |
+| `432,821` | `5,663.81 ms` | **`1,761.63 ms`** | **`3.22×`** | `2,151.99 ms` | `2,123.15 ms` |
+
+*Across 30 repeats at `T = 4,097`, FP32 `dK` run-to-run non-associativity is indistinguishable between `acq_rel` (`rel_l2 = 7.52e-7`, `min_cos = 0.99999999999954`) and `relaxed` (`rel_l2 = 8.00e-7`, `min_cos = 0.99999999999949`) while `relaxed` is `3.26×` faster.*
+
+---
+
+## Correctness Gates (`49/49` Passed on H200)
+
+| Verification gate | Scope | Verified H200 Result |
 |---|---|---|
-| Independent FP64 oracle (forward + LSE) | Tiny (`T=1..17`), irregular, partial `G_BLK`, empty rows | — *(run `repro.sh kernel`)* |
-| Independent FP64 oracle (backward `dQ/dK/dV`) | Randomized VJP, expanded `grad_out`, both dense layouts | — *(run `repro.sh kernel`)* |
-| 100-seed causality fuzzing | Bitwise-zero future K/V influence & tail disjointness | — *(run `repro.sh kernel`)* |
-| Real large-offset `int64` boundary | Allocated `T = 524,320` straddling `2^31` query offset | — *(run `repro.sh kernel`)* |
-| Native HF/PEFT 24-layer training parity | `T = 257` & `T = 4,097` (loss + all active LoRA grads) | — *(run `repro.sh h200`)* |
+| CPU contract, validator, scheduler & FP64 oracle | `19` unit tests (no GPU) | **19/19 PASSED** |
+| Independent FP64 oracle (fwd, LSE, bwd `dQ/dK/dV`) | Tiny `T=1..17`, irregular, partial `G_BLK` (`1..512`), empty rows, both layouts | **27/27 kernel GPU tests PASSED (`4.54 s`)** |
+| 100-seed causality fuzzing & tail disjointness | Bitwise-zero future `K/V` influence + hostile duplicate/tail indices | **PASS** (exact `0.0` diff) |
+| Real large-offset `int64` boundary | Allocated `T = 524,320` straddling `2^31` query element offset | **PASS** |
+| Frozen `L0–L15` prefix & `64K` chunked PLE + EOS | Real Qwen4 weights (`L0 GDN`, `L3 QSA T=257/4097`, `65,600`-tok PLE boundary) | **PASS** (`L3 QSA4097 cos=0.999999`, **`64K PLE+EOS max_abs=0.000000`**) |
+| 24-layer `L16–L39` autograd & offload parity | Real WikiText-103 `h15` at `T=257` & `T=4,097` (`seg_size=2048`, trailing `T_seg=1`, VRAM churn) | **PASS** (`T=257`: `rel_loss=0.0001%`, `agg_cos=0.999957`; `T=4097`: iso `L19 Flash-QSA dx_cos=0.999808`, `off_vs_gpu=0.999945`, `rel_loss=0.129%`, `24L agg_cos=0.979771`) |
+
+*Full test metrics are recorded in [results/h200/correctness.json](results/h200/correctness.json).*
 
 ---
 
 ## Standalone Kernel API (`flash_qsa`)
 
-`flash_qsa` has **zero dependency** on Transformers, PEFT, or FLA:
+`flash_qsa` has **zero dependency** on Transformers, PEFT, Accelerate, or FLA:
 
 ```python
 import torch
@@ -52,19 +87,19 @@ out = flash_qsa(q, k, v, topg, q_offset=0, validate=True)
 out.backward(grad_out)
 ```
 
-For low-level segmented training loops that accumulate FP32 `dK`/`dV` across query segments, use `triton_flash_qsa_fwd`, `triton_flash_qsa_bwd`, and `triton_flash_qsa_autograd`.
+For segmented extreme-context loops that accumulate FP32 `dK`/`dV` across query segments, use `triton_flash_qsa_fwd`, `triton_flash_qsa_bwd`, and `triton_flash_qsa_autograd`.
 
 ---
 
 ## Architecture Overview
 
 ```text
-Public token sequence (B = 1, unpadded)
+Public WikiText-103 token sequence (B = 1, unpadded)
          │
          ▼
 ┌─────────────────────────────────────────────┐
 │ Frozen prefix · L0–L15 (separate process)   │
-│ 12 GDN + 4 QSA · CPU n-gram table           │
+│ 12 GDN + 4 QSA · CPU 40.96 GB PLE table     │
 │ 64K chunked PLE (ov = 16 >= lookback 11)    │
 └──────────────────────┬──────────────────────┘
                        │ Cached BF16 boundary [1, T, 8192]
@@ -81,6 +116,16 @@ Public token sequence (B = 1, unpadded)
                 FP32 AdamW step
 ```
 
+## Key Systems Forensics (Summary)
+
+Full measurements, derivations, and all 4 figures are in [docs/engineering-report.md](docs/engineering-report.md):
+
+1. **`IndexBackward0` sink-row trap**: Routing invalid `-1` gather slots to a sink row `T` exhibits the exact same atomic contention as clamping to `0` (`5.300 ms` vs `5.294 ms`, **`5.80×`** slower than spread indices `0.913 ms`).
+2. **64-query tile union collapse**: Union-SDPA explodes `12.5×–35.3×` (`EFFICIENT`) / `13.4×–22.5×` (`CUDNN`) as tile union expansion $\rho_{64}$ grows, whereas Direct-Gather Triton QSA stays near-flat (`505 → 802 ms`).
+3. **Hopper `relaxed` vs `acq_rel` atomics**: Switching disjoint-lifetime FP32 `dK`/`dV` accumulation from `acq_rel` to `relaxed` gives a **`3.22–3.34×`** backward speedup with unchanged numerical spread.
+4. **Host memory & true CUDA-event transfer accounting**: `64K` overlapping chunked PLE avoids a `25.72 GiB` FP32 temp OOM (`max_abs = 0.000000` across EOS boundaries); a flat `138 GiB` pinned pool cuts per-step variable-shape slab slicing to `92 µs`; real CUDA events show `0.0005 s` exposed wait on `264.2 GiB` PCIe traffic at `432K` and honest `2.50 s` serialized H2D (`1.27%` of step) at `842K`.
+5. **Silent MoE combine drift & cross-stream lifetimes**: Replacing BF16 `index_add_` (`12.66%` run-to-run element drift!) with atomic-free `bijection_fp32` eliminates forward combine drift (`0.0000%`, `2.2×` lower error vs FP64) while running faster (`2.088 ms` vs `2.112 ms` / `2.532 ms` for `fp32_index_add`). Backward input-gather (`index_select`) scatter still varies (`12.80%`) and is explicitly scoped rather than overstated.
+
 ---
 
 ## Complementary Ecosystem Positioning
@@ -89,7 +134,7 @@ Public token sequence (B = 1, unpadded)
 |---|---|
 | [NVIDIA NeMo AutoModel](https://github.com/NVIDIA-NeMo/Automodel) (`fa4_qsa`) | Multi-GPU distributed training, context parallelism, FA4 QSA |
 | [Unsloth](https://github.com/unslothai/unsloth) | Quantized / GGUF local fine-tuning with auto layer offload |
-| **`qwen4-flash-qsa` (this repo)** | Standalone Direct-Gather Triton QSA kernel, single-H200 `432K–842K` suffix engine, and reproducible systems forensics |
+| **`qwen4-flash-qsa` (this repo)** | Standalone Direct-Gather Triton QSA kernel, single-H200 `432K–842K` suffix engine, and reproducible GPU systems forensics |
 
 ---
 
@@ -110,4 +155,21 @@ pip install --no-deps -e .
 bash repro.sh h200
 ```
 
-See [docs/engineering-report.md](docs/engineering-report.md) for the full 5-part systems investigation and [THIRD_PARTY.md](THIRD_PARTY.md) for pinned upstream licenses and attributions.
+See [docs/engineering-report.md](docs/engineering-report.md) for the full 5-part investigation, [docs/kernel-contract.md](docs/kernel-contract.md) for the exact kernel semantics and Hopper memory-model proof, and [THIRD_PARTY.md](THIRD_PARTY.md) for pinned upstream licenses and attributions.
+
+---
+
+## Citation & Community
+
+If this kernel, single-H200 training engine, or GPU systems analysis helps your long-context post-training or systems work, feel free to **star the repository** or open an issue / PR.
+
+```bibtex
+@software{qwen4_flash_qsa_2026,
+  title   = {qwen4-flash-qsa: Direct-Gather Triton Flash-QSA and Single-H200 Extreme-Context Training for Qwen4-35B-A3B},
+  year    = {2026},
+  version = {0.1.0},
+  license = {Apache-2.0}
+}
+```
+
+**Keywords**: `#qwen4` `#qwen4-35b-a3b` `#flash-qsa` `#qwen-sparse-attention` `#sparse-attention` `#triton` `#triton-kernels` `#long-context-training` `#single-gpu` `#h200` `#hopper` `#gated-deltanet` `#fla` `#fp32-lora` `#moe` `#gpu-systems` `#post-training`

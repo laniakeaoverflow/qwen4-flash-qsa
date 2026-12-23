@@ -1,0 +1,32 @@
+{
+  "model_repo": "Qwen/Qwen4-35B-A3B",
+  "model_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "tokenizer_subfolder": "tokenizer-compat",
+  "dataset_repo": "Salesforce/wikitext",
+  "dataset_revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+  "dataset_file": "wikitext-103-raw-v1/train-00000-of-00002.parquet",
+  "dataset_sha256": "74da360f23826045b3e6ac6375411fdb15f003030aa74f2596ed08b857cb9212",
+  "rows_consumed": 8192,
+  "sequences": {
+    "16384": {
+      "path": "cache/text/wikitext_T16384.pt",
+      "length": 16384,
+      "token_sha256": "c068cb5d59ecca71594df068e54f99a0ca0863b49b783c19778aa3f5e036438f"
+    },
+    "131072": {
+      "path": "cache/text/wikitext_T131072.pt",
+      "length": 131072,
+      "token_sha256": "c7091713b68aa163b0b47f60c848ba60b1978d672ea951e917d37b98ea1ef838"
+    },
+    "432821": {
+      "path": "cache/text/wikitext_T432821.pt",
+      "length": 432821,
+      "token_sha256": "30c36d386796c56d54cf1261b2e1f2f3a49b23f61e2464aaa39b22e4f896cf68"
+    },
+    "842635": {
+      "path": "cache/text/wikitext_T842635.pt",
+      "length": 842635,
+      "token_sha256": "4bfd3c3d87b3211cc2aefc12a1c6fec477f2f18c50507b6bb77f2d2765172509"
+    }
+  }
+}

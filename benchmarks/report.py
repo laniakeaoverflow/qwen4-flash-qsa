@@ -45,20 +45,34 @@ def generate_figures(records: list[dict[str, Any]], fig_dir: Path) -> list[str]:
         tok_s = [r["context_tok_s"] for r in trains]
         vram = [r["peak_vram_alloc_gib"] for r in trains]
 
-        ax1.plot(xs, tok_s, marker="o", color=DIRECT_COLOR, linewidth=2.2, label="Cached-prefix 24L FP32-LoRA")
+        ax1.plot(xs, tok_s, marker="o", color=DIRECT_COLOR, linewidth=2.2, label="Cached-prefix 24L FP32-LoRA (steady-state, n=3)")
         for x, y, r in zip(xs, tok_s, trains):
-            ax1.annotate(f"{y:,.0f}\n(n={r['measured_steps']})", (x, y), textcoords="offset points", xytext=(0, 8), ha="center", fontsize=8.5)
+            ax1.annotate(
+                f"{y:,.0f} tok/s",
+                (x, y),
+                textcoords="offset points",
+                xytext=(0, 9),
+                ha="center",
+                fontsize=8.5,
+                fontweight="bold",
+                color=DIRECT_COLOR,
+            )
+        ax1.set_ylim(0, max(tok_s) * 1.24)
         ax1.set_ylabel("Context tokens / s")
-        ax1.set_title("Single-H200 Extreme-Context Scaling (Qwen4-35B-A3B, Upper 24 Layers)")
+        ax1.set_title("Single-H200 Extreme-Context Scaling (Qwen4-35B-A3B, L16–L39)", fontsize=11)
         ax1.legend(loc="lower left", frameon=False)
 
-        ax2.bar(xs, vram, width=max(18.0, (max(xs) - min(xs)) * 0.06), color=DIRECT_COLOR, alpha=0.85, label="Peak allocated VRAM")
-        ax2.axhline(139.8, color=ACCENT_COLOR, linestyle="--", linewidth=1.2, label="H200 NVL usable HBM3e (~139.8 GiB)")
-        for x, y in zip(xs, vram):
-            ax2.annotate(f"{y:.1f} GiB", (x, y), textcoords="offset points", xytext=(0, 5), ha="center", fontsize=8.5)
-        ax2.set_xlabel("Sequence length T (thousands of tokens)")
+        ax2.bar(xs, vram, width=max(26.0, (max(xs) - min(xs)) * 0.075), color=DIRECT_COLOR, alpha=0.85, label="Peak allocated VRAM")
+        ax2.axhline(139.8, color=ACCENT_COLOR, linestyle="--", linewidth=1.3, label="H200 NVL usable HBM3e (139.8 GiB)")
+        for x, y, r in zip(xs, vram, trains):
+            if r["skipped_layers"] > 0:
+                ax2.annotate(f"{y:.1f} GiB", (x, y), textcoords="offset points", xytext=(0, 12), ha="center", fontsize=8.5, fontweight="bold")
+                ax2.annotate(f"{r['skipped_layers']}\nskip", (x, y * 0.52), ha="center", va="center", fontsize=8.0, color="white", fontweight="bold")
+            else:
+                ax2.annotate(f"{y:.1f} GiB", (x, y), textcoords="offset points", xytext=(0, 5), ha="center", fontsize=8.5)
+        ax2.set_xlabel("Sequence length T (thousands of tokens, dense WikiText-103 supervision)")
         ax2.set_ylabel("Peak GPU VRAM (GiB)")
-        ax2.set_ylim(0, 155)
+        ax2.set_ylim(0, 182)
         ax2.legend(loc="upper left", frameon=False)
 
         fig.tight_layout()
@@ -117,27 +131,36 @@ def generate_figures(records: list[dict[str, Any]], fig_dir: Path) -> list[str]:
         fig, axes = plt.subplots(1, 3, figsize=(11.0, 3.6))
         if idx_f:
             st = idx_f[0]["strategies"]
-            names = list(st.keys())
-            vals = [st[n]["bwd_median_ms"] for n in names]
-            colors = [NEUTRAL_GRAY, ACCENT_COLOR, DIRECT_COLOR][: len(names)]
-            axes[0].bar(names, vals, color=colors)
+            names = ["clamp0", "sink_row_T", "spread"]
+            keys = list(st.keys())
+            vals = [st[k]["bwd_median_ms"] for k in keys]
+            colors = [NEUTRAL_GRAY, ACCENT_COLOR, DIRECT_COLOR][: len(keys)]
+            bars = axes[0].bar(names[: len(keys)], vals, color=colors)
+            for b, v in zip(bars, vals):
+                axes[0].annotate(f"{v:.2f} ms", (b.get_x() + b.get_width() / 2, v), textcoords="offset points", xytext=(0, 4), ha="center", fontsize=8.0)
+            axes[0].set_ylim(0, max(vals) * 1.22)
             axes[0].set_title("IndexBackward0 Contention")
             axes[0].set_ylabel("Backward latency (ms)")
-            axes[0].tick_params(axis="x", rotation=15)
         if sem_f:
             names = [r["atomic_sem"] for r in sem_f]
             vals = [r["bwd_median_ms"] for r in sem_f]
-            axes[1].bar(names, vals, color=[NEUTRAL_GRAY, DIRECT_COLOR][: len(names)])
+            bars = axes[1].bar(names, vals, color=[NEUTRAL_GRAY, DIRECT_COLOR][: len(names)])
+            for b, v in zip(bars, vals):
+                axes[1].annotate(f"{v:.2f} ms", (b.get_x() + b.get_width() / 2, v), textcoords="offset points", xytext=(0, 4), ha="center", fontsize=8.0)
+            axes[1].set_ylim(0, max(vals) * 1.22)
             axes[1].set_title("QSA Atomic Ordering (T=4,097)")
             axes[1].set_ylabel("Backward latency (ms)")
         if moe_f:
             modes = moe_f[0]["modes"]
-            names = list(modes.keys())
-            vals = [modes[m]["fwd_max_diff_element_pct"] for m in names]
-            axes[2].bar(names, vals, color=[ACCENT_COLOR, NEUTRAL_GRAY, DIRECT_COLOR][: len(names)])
-            axes[2].set_title("MoE Combine Drift (20 repeats)")
-            axes[2].set_ylabel("Run-to-run differing elements (%)")
-            axes[2].tick_params(axis="x", rotation=15)
+            keys = list(modes.keys())
+            short_names = ["bf16_add", "fp32_add", "bijection"]
+            vals = [modes[m]["fwd_max_diff_element_pct"] for m in keys]
+            bars = axes[2].bar(short_names[: len(keys)], vals, color=[ACCENT_COLOR, NEUTRAL_GRAY, DIRECT_COLOR][: len(keys)])
+            for b, v in zip(bars, vals):
+                axes[2].annotate(f"{v:.2f}%", (b.get_x() + b.get_width() / 2, v), textcoords="offset points", xytext=(0, 4), ha="center", fontsize=8.0)
+            axes[2].set_ylim(0, max(max(vals), 1.0) * 1.22)
+            axes[2].set_title("MoE Fwd Combine Drift (20x)")
+            axes[2].set_ylabel("Differing elements (%)")
         fig.tight_layout()
         p3 = fig_dir / "fig3_backward_bottlenecks.svg"
         fig.savefig(p3, format="svg")
@@ -153,16 +176,27 @@ def generate_figures(records: list[dict[str, Any]], fig_dir: Path) -> list[str]:
         w = 0.36
         pref_s = [prefixes.get(r["T"], {}).get("prefix_wall_s", 0.0) for r in trains]
         step_s = [r["median_update_s"] for r in trains]
-        xfer_s = [r["transfers"]["d2h_wait_s"] + r["transfers"]["h2d_copy_s"] for r in trains]
+        raw_xfer_s = [r["transfers"]["d2h_copy_s"] + r["transfers"]["h2d_copy_s"] for r in trains]
+        exposed_s = [
+            r["transfers"]["d2h_wait_s"]
+            + (r["transfers"]["h2d_wait_s"] if r["prefetch_enabled"] else r["transfers"]["h2d_copy_s"])
+            for r in trains
+        ]
 
-        ax.bar(x - w / 2, pref_s, width=w, color=LIGHT_GRAY, label="Cold L0-L15 prefix build (once)")
-        ax.bar(x + w / 2, step_s, width=w, color=DIRECT_COLOR, label="Steady-state 24L update")
-        ax.bar(x + w / 2, xfer_s, width=w, color=ACCENT_COLOR, alpha=0.85, label="Measured D2H wait + H2D copy")
+        b1 = ax.bar(x - w / 2, pref_s, width=w, color=LIGHT_GRAY, label="Cold L0–L15 prefix build (once)")
+        b2 = ax.bar(x + w / 2, step_s, width=w, color=DIRECT_COLOR, label="Steady-state 24L update")
+        ax.bar(x + w / 2, raw_xfer_s, width=w, color=ACCENT_COLOR, alpha=0.85, label="Total PCIe D2H + H2D copy time (CUDA events)")
+        for bar, v in zip(b1, pref_s):
+            ax.annotate(f"{v:.1f}s", (bar.get_x() + bar.get_width() / 2, v), textcoords="offset points", xytext=(0, 4), ha="center", fontsize=8.0)
+        for bar, v, ex in zip(b2, step_s, exposed_s):
+            lbl = f"{v:.1f}s\n({ex:.2f}s exp)" if ex >= 0.01 else f"{v:.1f}s"
+            ax.annotate(lbl, (bar.get_x() + bar.get_width() / 2, v), textcoords="offset points", xytext=(0, 4), ha="center", fontsize=8.0)
+        ax.set_ylim(0, max(step_s) * 1.2)
         ax.set_xticks(x)
         ax.set_xticklabels(labels)
         ax.set_ylabel("Wall-clock time (seconds)")
-        ax.set_title("Cold Prefix Cost vs Steady-State 24L Update & Exposed Transfers")
-        ax.legend(frameon=False, fontsize=8.5)
+        ax.set_title("Cold Prefix Build vs Steady-State 24L Update & CUDA-Event PCIe Transfers")
+        ax.legend(frameon=False, fontsize=8.5, loc="upper left")
 
         fig.tight_layout()
         p4 = fig_dir / "fig4_memory_and_time_accounting.svg"
