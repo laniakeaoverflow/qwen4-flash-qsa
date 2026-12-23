@@ -1,0 +1,45 @@
+# Python / build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# OS & editor junk
+.DS_Store
+._*
+.vscode/
+.idea/
+
+# Model weights, activation caches, checkpoints, datasets, raw logs (NEVER commit)
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.parquet
+*.arrow
+*.tar
+*.tar.gz
+*.zip
+*.log
+*.nsys-rep
+*.sqlite
+cache/
+caches/
+checkpoints/
+weights/
+data/
+runs/
+tmp/
+.cache/
+.env
+*.env
+
+# Allowlist only verified machine-readable result artifacts
+results/*/raw_logs/
+results/*/caches/

@@ -1,0 +1,22 @@
+# Verified Linux x86_64 CUDA 13.2 H200 NVL stack (install PyTorch wheel first):
+#   pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.14.0+cu132
+#
+# Then install remaining pinned dependencies:
+#   pip install -r requirements-h200.txt
+#   pip install --no-deps -e .
+#
+# Full resolved snapshot on the verification host is captured at runtime into results/h200/env.freeze.txt.
+
+triton==3.8.0
+fla-core==0.6.1
+transformers==5.27.0
+peft==0.22.0
+accelerate==1.16.0
+kernels==0.19.1
+huggingface-hub>=0.30.0
+hf-transfer>=0.1.9
+safetensors>=0.4.5
+pyarrow>=18.0.0
+pytest>=8.0.0
+matplotlib>=3.9.0
+numpy>=1.26.0

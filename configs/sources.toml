@@ -1,0 +1,18 @@
+# Pinned public sources for 100% reproducible benchmarks (zero private data).
+
+[model]
+repo = "Qwen/Qwen4-35B-A3B"
+revision = "c93e56b88723044caa5fb44d752795e41f7a0cc8"
+tokenizer_subfolder = "tokenizer-compat"
+
+[dataset]
+repo = "Salesforce/wikitext"
+revision = "b08601e04326c79dfdd32d625aee71d232d685c3"
+file = "wikitext-103-raw-v1/train-00000-of-00002.parquet"
+sha256 = "74da360f23826045b3e6ac6375411fdb15f003030aa74f2596ed08b857cb9212"
+
+[benchmark]
+seed = 20261222
+lengths = [16384, 131072, 432821, 842635]
+batch_size = 1
+supervision = "dense_next_token"

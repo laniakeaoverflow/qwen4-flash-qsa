@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qwen4-flash-qsa"
+version = "0.1.0"
+description = "Direct-gather Triton sparse attention and single-H200 extreme-context LoRA training for Qwen4-35B-A3B."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.6.0",
+]
+
+[project.optional-dependencies]
+kernel = [
+    "triton>=3.2.0",
+]
+engine = [
+    "triton>=3.2.0",
+    "transformers==5.27.0",
+    "peft==0.22.0",
+    "accelerate==1.16.0",
+    "fla-core==0.6.1",
+    "huggingface-hub>=0.30.0",
+    "safetensors>=0.4.5",
+]
+bench = [
+    "pytest>=8.0.0",
+    "pyarrow>=18.0.0",
+    "matplotlib>=3.9.0",
+    "numpy>=1.26.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "matplotlib>=3.9.0",
+    "numpy>=1.26.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["flash_qsa*", "engine*", "benchmarks*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "cpu: Pure CPU contract, reference oracle, and scheduler tests (no GPU or weights required).",
+    "kernel: CUDA/Triton Flash-QSA kernel numerical, causality, layout, and offset tests.",
+    "prefix: Frozen L0-L15 prefix cache & 64K chunked PLE equivalence tests (requires GPU + Qwen4 weights).",
+    "engine: Full 24-layer R9 vs native HF/PEFT autograd parity & offload tests (requires H200 + Qwen4 weights).",
+]

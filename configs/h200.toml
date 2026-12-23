@@ -1,0 +1,63 @@
+# Single-H200 NVL (141 GB HBM3e, >=240 GiB Host RAM) frozen training configuration.
+# All values match the verified R9 production architecture (frozen L0..L15 prefix + trainable L16..L39 suffix).
+
+[hardware]
+min_gpu_vram_gib = 135.0
+min_host_ram_gib = 240.0
+min_disk_gib = 250.0
+
+[architecture]
+total_layers = 40
+prefix_end_layer = 16       # L0..L15 frozen & cached in a separate subprocess (12 GDN + 4 QSA, Layer-1 40.96 GB PLE on CPU)
+suffix_start_layer = 16     # L16..L39 trainable FP32-LoRA suffix (18 GDN + 6 QSA)
+hidden_size = 2048
+hc_count = 4                # 4 residual streams -> boundary tensor [1, T, 8192] BF16
+num_q_heads = 16
+num_kv_heads = 2
+head_dim = 256
+qsa_group_size = 4
+qsa_token_budget = 2048     # 512 groups of 4 tokens + exact incomplete causal tail
+ple_chunk_size = 65536
+ple_overlap = 16            # Exact lookback is (n-1) + (k-1)*d = 2 + 9 = 11 <= 16
+
+[lora]
+r = 32
+alpha = 64
+dropout = 0.0               # STRICT: must be 0.0 under segmented recomputation
+bias = "none"
+master_dtype = "float32"
+forward_cast_dtype = "bfloat16"
+target_suffixes = [
+    ".self_attn.q_proj",
+    ".self_attn.k_proj",
+    ".self_attn.v_proj",
+    ".self_attn.o_proj",
+    ".linear_attn.in_proj_qkv",
+    ".linear_attn.in_proj_z",
+    ".linear_attn.out_proj",
+    ".mlp.shared_expert.gate_proj",
+    ".mlp.shared_expert.up_proj",
+    ".mlp.shared_expert.down_proj",
+]
+
+[engine]
+seg_size = 32768
+ce_chunk_toks = 2048
+gpu_budget_gib = 28.0
+pinned_pool_gib = 138.0     # Supports 10 host slots up to T = 904,396 tokens
+prefetch_max_layer_gib = 10.0  # H2D async prefetch enabled <= 655,360 tok (432K), serialized at 842K to preserve VRAM
+indexer_tf32 = false        # Conservative default for parity; optionally verified & toggled in benchmarks
+check_lse_finite = false    # Enabled in tests, off in timed steady-state loop to avoid D2H sync
+lr = 3.0e-5
+weight_decay = 0.01
+
+[benchmarks]
+lengths = [16384, 131072, 432821, 842635]
+train_warmup_steps = 1
+train_measured_steps = 3
+kernel_short_repeats = 10
+kernel_long_repeats = 3
+cudnn_432k_repeats = 2
+relaxed_atomic_repeats = 30
+moe_determinism_repeats = 20
+synthetic_rho_banks = [1, 4, 12, 20, 32]
