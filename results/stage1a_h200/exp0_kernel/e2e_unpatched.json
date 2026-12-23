@@ -1,0 +1,121 @@
+{
+  "canonical_sort": false,
+  "lengths": {
+    "4097": {
+      "prefill_median_ms": 137.21,
+      "prefill_p95_ms": 140.24,
+      "repeat": {
+        "n_tokens": 4096,
+        "mean_signed_delta": 0.002292838406095704,
+        "mean_abs_delta": 0.05069087575703554,
+        "p95_abs_delta": 0.27406678907573223,
+        "p99_abs_delta": 0.6381818532943742,
+        "max_abs_delta": 2.0050106048583984,
+        "fp32_bit_mismatch_rate": 0.4990234375,
+        "ratio_mean": 1.0140337768643692,
+        "ratio_min": 0.290610251317576,
+        "ratio_p05": 0.860827312543973,
+        "ratio_p95": 1.1766335156669467,
+        "ratio_max": 7.426172649849636,
+        "tis_cap": 2.0,
+        "tis_clipped_fraction": 0.0087890625,
+        "ess_fraction": 0.958564953428217,
+        "sampled_kl_k1": -0.002292838406095704,
+        "sampled_kl_k3": 0.01174093845827353
+      },
+      "matched_temp1_gen_vs_prefill": {
+        "temperature": 1.0,
+        "gen_wall_ms": 9284.92,
+        "metrics": {
+          "n_tokens": 128,
+          "mean_signed_delta": -0.02340497003003872,
+          "mean_abs_delta": 0.08947136042908266,
+          "p95_abs_delta": 0.46131743788719154,
+          "p99_abs_delta": 0.6781642615795137,
+          "max_abs_delta": 0.740728497505188,
+          "fp32_bit_mismatch_rate": 1.0,
+          "ratio_mean": 0.9921023498799292,
+          "ratio_min": 0.47676646579738147,
+          "ratio_p05": 0.7163059699108942,
+          "ratio_p95": 1.1554518281120132,
+          "ratio_max": 1.992626943376355,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.0078125,
+          "ess_fraction": 0.967581048051163,
+          "sampled_kl_k1": 0.02340497003003872,
+          "sampled_kl_k3": 0.01550731990996787
+        }
+      }
+    },
+    "16384": {
+      "prefill_median_ms": 504.81,
+      "prefill_p95_ms": 509.04,
+      "repeat": {
+        "n_tokens": 16383,
+        "mean_signed_delta": 0.0006750084028844791,
+        "mean_abs_delta": 0.0922021081892013,
+        "p95_abs_delta": 0.40441501140594477,
+        "p99_abs_delta": 0.8570375132560731,
+        "max_abs_delta": 3.903377056121826,
+        "fp32_bit_mismatch_rate": 0.8743209424403345,
+        "ratio_mean": 1.0274648741532448,
+        "ratio_min": 0.03089838083831999,
+        "ratio_p05": 0.7732350507397141,
+        "ratio_p95": 1.2953603817839183,
+        "ratio_max": 49.56956597140893,
+        "tis_cap": 2.0,
+        "tis_clipped_fraction": 0.017518159067325886,
+        "ess_fraction": 0.800834841508136,
+        "sampled_kl_k1": -0.0006750084028844791,
+        "sampled_kl_k3": 0.02678986575036035
+      },
+      "matched_temp1_gen_vs_prefill": {
+        "temperature": 1.0,
+        "gen_wall_ms": 9423.96,
+        "metrics": {
+          "n_tokens": 128,
+          "mean_signed_delta": -0.02514796860885582,
+          "mean_abs_delta": 0.08479716267664372,
+          "p95_abs_delta": 0.3811988577246664,
+          "p99_abs_delta": 0.5964698863029485,
+          "max_abs_delta": 0.725172758102417,
+          "fp32_bit_mismatch_rate": 1.0,
+          "ratio_mean": 0.9859749537926354,
+          "ratio_min": 0.4842409051888807,
+          "ratio_p05": 0.7072847264823153,
+          "ratio_p95": 1.2032023052344158,
+          "ratio_max": 1.4778364998320934,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.0078125,
+          "ess_fraction": 0.9808481523987319,
+          "sampled_kl_k1": 0.02514796860885582,
+          "sampled_kl_k3": 0.011122922401491356
+        }
+      }
+    },
+    "32768": {
+      "prefill_median_ms": 1018.68,
+      "prefill_p95_ms": 1023.57,
+      "repeat": {
+        "n_tokens": 32767,
+        "mean_signed_delta": -0.001194164437292128,
+        "mean_abs_delta": 0.09525130276879401,
+        "p95_abs_delta": 0.40830782651901243,
+        "p99_abs_delta": 0.8605654951930046,
+        "max_abs_delta": 5.422735214233398,
+        "fp32_bit_mismatch_rate": 0.9363078707235939,
+        "ratio_mean": 1.0213712635993366,
+        "ratio_min": 0.004415053998839001,
+        "ratio_p05": 0.7683240824368588,
+        "ratio_p95": 1.300484879313391,
+        "ratio_max": 17.45248091851185,
+        "tis_cap": 2.0,
+        "tis_clipped_fraction": 0.016785180211798457,
+        "ess_fraction": 0.9247194872501966,
+        "sampled_kl_k1": 0.001194164437292128,
+        "sampled_kl_k3": 0.022565428036628823
+      },
+      "matched_temp1_gen_vs_prefill": null
+    }
+  }
+}

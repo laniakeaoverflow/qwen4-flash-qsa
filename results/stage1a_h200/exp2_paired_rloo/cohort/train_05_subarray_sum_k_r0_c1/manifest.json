@@ -1,0 +1,251 @@
+{
+  "boundary_h15_provenance": {
+    "adapter_hash": "zero_base",
+    "capture_point": "l16_entry_post_combine",
+    "hc_count": 4,
+    "hidden_size": 2048,
+    "materialized_post_pending_residual": true,
+    "model_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "prefix_end_layer": 16,
+    "source_engine": "vllm"
+  },
+  "metadata": {
+    "diag": {
+      "h15_captured_shape": [
+        3790,
+        4,
+        2048
+      ],
+      "hook_notes": {
+        "h15_hook": "layers[16].pre_hook(with_kwargs=True) -> attn_hyper_connection.combine",
+        "moe_hooked_layers": [
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "qsa_hooked_layers": [
+          19,
+          23,
+          27,
+          31,
+          35,
+          39
+        ]
+      },
+      "l16_raw_input_meta": [
+        {
+          "kw": {
+            "hidden_states": [
+              3647,
+              8192
+            ],
+            "input_ids": [
+              3647
+            ],
+            "ngram_context": [
+              8,
+              2
+            ],
+            "positions": [
+              3,
+              3647
+            ],
+            "prev_block_output": "GatedSharedMoEOutput",
+            "prev_injection": [
+              3647,
+              4
+            ],
+            "query_start_loc": [
+              9
+            ]
+          },
+          "pos": []
+        },
+        {
+          "kw": {
+            "hidden_states": [
+              1,
+              8192
+            ],
+            "input_ids": [
+              1
+            ],
+            "ngram_context": [
+              8,
+              2
+            ],
+            "positions": [
+              3,
+              1
+            ],
+            "prev_block_output": "GatedSharedMoEOutput",
+            "prev_injection": [
+              1,
+              4
+            ],
+            "query_start_loc": [
+              9
+            ]
+          },
+          "pos": []
+        },
+        {
+          "kw": {
+            "hidden_states": [
+              1,
+              8192
+            ],
+            "input_ids": [
+              1
+            ],
+            "ngram_context": [
+              8,
+              2
+            ],
+            "positions": [
+              3,
+              1
+            ],
+            "prev_block_output": "GatedSharedMoEOutput",
+            "prev_injection": [
+              1,
+              4
+            ],
+            "query_start_loc": [
+              9
+            ]
+          },
+          "pos": []
+        }
+      ],
+      "moe_captured_count": 24,
+      "qsa_captured_shapes": {
+        "L19": [
+          3790,
+          512
+        ],
+        "L23": [
+          3790,
+          512
+        ],
+        "L27": [
+          3790,
+          512
+        ],
+        "L31": [
+          3790,
+          512
+        ],
+        "L35": [
+          3790,
+          512
+        ],
+        "L39": [
+          3790,
+          512
+        ]
+      }
+    },
+    "gen_wall_s": 29.583,
+    "sandbox": {
+      "extracted_code_chars": 409,
+      "failure_reason": "ok",
+      "n_passed": 5,
+      "n_total": 5,
+      "passed": true,
+      "problem_id": "train_05_subarray_sum_k",
+      "reward": 1.0,
+      "wall_s": 0.5498
+    }
+  },
+  "moe_layers": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+  ],
+  "moe_top_k": 8,
+  "n_response_tokens": 143,
+  "num_experts": 256,
+  "policy": {
+    "adapter_hash": "zero_base",
+    "engine_name": "vllm",
+    "engine_version": "0.1.dev26393+gf247de72b",
+    "model_repo": "Qwen/Qwen4-35B-A3B",
+    "model_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "policy_step": 0,
+    "quant_config": {
+      "lora_mode": "zero_base_kernel_red",
+      "qsa_canonical_sort": "true",
+      "weights": "bfloat16"
+    },
+    "sampling_config": {
+      "max_new_tokens": 768,
+      "seed": 20262124,
+      "temperature": 1.0
+    }
+  },
+  "prompt_id": "train_05_subarray_sum_k",
+  "qsa_dtypes": {
+    "19": "torch.uint16",
+    "23": "torch.uint16",
+    "27": "torch.uint16",
+    "31": "torch.uint16",
+    "35": "torch.uint16",
+    "39": "torch.uint16"
+  },
+  "qsa_layers": [
+    19,
+    23,
+    27,
+    31,
+    35,
+    39
+  ],
+  "schema_version": "qwen4_trace_v1",
+  "seq_len": 3790,
+  "tensors_file": "tensors.pt",
+  "tensors_sha256": "91a711ac203999b0b5e3a201be53af56d322592cbd4a440f67edd7de3a50829f",
+  "trajectory_id": "train_05_subarray_sum_k_r0_c1"
+}

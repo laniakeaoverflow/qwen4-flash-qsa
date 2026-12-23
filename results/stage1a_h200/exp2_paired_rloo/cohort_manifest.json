@@ -1,0 +1,986 @@
+{
+  "selected_groups": [
+    {
+      "problem_id": "train_14_no_adj_equal_digits",
+      "round": 0,
+      "rewards": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "advantages": [
+        -0.333333,
+        1.0,
+        -0.333333,
+        -0.333333
+      ],
+      "has_reward_variance": true,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_14_no_adj_equal_digits_r0_c0",
+          "seq_len": 4116,
+          "prompt_len": 3737,
+          "gen_len": 379,
+          "reward": 0.0,
+          "failure_reason": "wrong_answer",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_14_no_adj_equal_digits_r0_c1",
+          "seq_len": 4082,
+          "prompt_len": 3737,
+          "gen_len": 345,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_14_no_adj_equal_digits_r0_c2",
+          "seq_len": 4505,
+          "prompt_len": 3737,
+          "gen_len": 768,
+          "reward": 0.0,
+          "failure_reason": "syntax_error",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_14_no_adj_equal_digits_r0_c3",
+          "seq_len": 4118,
+          "prompt_len": 3737,
+          "gen_len": 381,
+          "reward": 0.0,
+          "failure_reason": "wrong_answer",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_13_max_disjoint_intervals",
+      "round": 0,
+      "rewards": [
+        1.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      "advantages": [
+        0.333333,
+        0.333333,
+        0.333333,
+        -1.0
+      ],
+      "has_reward_variance": true,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_13_max_disjoint_intervals_r0_c0",
+          "seq_len": 3795,
+          "prompt_len": 3649,
+          "gen_len": 146,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_13_max_disjoint_intervals_r0_c1",
+          "seq_len": 3772,
+          "prompt_len": 3649,
+          "gen_len": 123,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_13_max_disjoint_intervals_r0_c2",
+          "seq_len": 3843,
+          "prompt_len": 3649,
+          "gen_len": 194,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_13_max_disjoint_intervals_r0_c3",
+          "seq_len": 3772,
+          "prompt_len": 3649,
+          "gen_len": 123,
+          "reward": 0.0,
+          "failure_reason": "syntax_error",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_09_lazy_segtree_range_add",
+      "round": 0,
+      "rewards": [
+        1.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "advantages": [
+        0.333333,
+        -1.0,
+        0.333333,
+        0.333333
+      ],
+      "has_reward_variance": true,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_09_lazy_segtree_range_add_r0_c0",
+          "seq_len": 4842,
+          "prompt_len": 4178,
+          "gen_len": 664,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_09_lazy_segtree_range_add_r0_c1",
+          "seq_len": 4847,
+          "prompt_len": 4178,
+          "gen_len": 669,
+          "reward": 0.0,
+          "failure_reason": "runtime_error",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_09_lazy_segtree_range_add_r0_c2",
+          "seq_len": 4842,
+          "prompt_len": 4178,
+          "gen_len": 664,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_09_lazy_segtree_range_add_r0_c3",
+          "seq_len": 4847,
+          "prompt_len": 4178,
+          "gen_len": 669,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_12_tree_diameter_weighted",
+      "round": 1,
+      "rewards": [
+        1.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      "advantages": [
+        0.333333,
+        0.333333,
+        0.333333,
+        -1.0
+      ],
+      "has_reward_variance": true,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_12_tree_diameter_weighted_r1_c0",
+          "seq_len": 4111,
+          "prompt_len": 3750,
+          "gen_len": 361,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_12_tree_diameter_weighted_r1_c1",
+          "seq_len": 4017,
+          "prompt_len": 3750,
+          "gen_len": 267,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_12_tree_diameter_weighted_r1_c2",
+          "seq_len": 4074,
+          "prompt_len": 3750,
+          "gen_len": 324,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_12_tree_diameter_weighted_r1_c3",
+          "seq_len": 4082,
+          "prompt_len": 3750,
+          "gen_len": 332,
+          "reward": 0.0,
+          "failure_reason": "wrong_answer",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    }
+  ],
+  "skipped_zero_var_groups": [
+    {
+      "problem_id": "train_12_tree_diameter_weighted",
+      "round": 0,
+      "rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "advantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_reward_variance": false,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_12_tree_diameter_weighted_r0_c0",
+          "seq_len": 4035,
+          "prompt_len": 3750,
+          "gen_len": 285,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_12_tree_diameter_weighted_r0_c1",
+          "seq_len": 4049,
+          "prompt_len": 3750,
+          "gen_len": 299,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_12_tree_diameter_weighted_r0_c2",
+          "seq_len": 4056,
+          "prompt_len": 3750,
+          "gen_len": 306,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_12_tree_diameter_weighted_r0_c3",
+          "seq_len": 4046,
+          "prompt_len": 3750,
+          "gen_len": 296,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_11_kmp_overlapping",
+      "round": 0,
+      "rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "advantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_reward_variance": false,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_11_kmp_overlapping_r0_c0",
+          "seq_len": 3960,
+          "prompt_len": 3739,
+          "gen_len": 221,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_11_kmp_overlapping_r0_c1",
+          "seq_len": 3960,
+          "prompt_len": 3739,
+          "gen_len": 221,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_11_kmp_overlapping_r0_c2",
+          "seq_len": 3960,
+          "prompt_len": 3739,
+          "gen_len": 221,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_11_kmp_overlapping_r0_c3",
+          "seq_len": 3960,
+          "prompt_len": 3739,
+          "gen_len": 221,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_10_sliding_window_median_x2",
+      "round": 0,
+      "rewards": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "advantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_reward_variance": false,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_10_sliding_window_median_x2_r0_c0",
+          "seq_len": 4450,
+          "prompt_len": 3870,
+          "gen_len": 580,
+          "reward": 0.0,
+          "failure_reason": "wrong_answer",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_10_sliding_window_median_x2_r0_c1",
+          "seq_len": 4475,
+          "prompt_len": 3870,
+          "gen_len": 605,
+          "reward": 0.0,
+          "failure_reason": "runtime_error",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_10_sliding_window_median_x2_r0_c2",
+          "seq_len": 4398,
+          "prompt_len": 3870,
+          "gen_len": 528,
+          "reward": 0.0,
+          "failure_reason": "timeout",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_10_sliding_window_median_x2_r0_c3",
+          "seq_len": 4297,
+          "prompt_len": 3870,
+          "gen_len": 427,
+          "reward": 0.0,
+          "failure_reason": "runtime_error",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_08_topo_lex_min",
+      "round": 0,
+      "rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "advantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_reward_variance": false,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_08_topo_lex_min_r0_c0",
+          "seq_len": 4069,
+          "prompt_len": 3754,
+          "gen_len": 315,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_08_topo_lex_min_r0_c1",
+          "seq_len": 4053,
+          "prompt_len": 3754,
+          "gen_len": 299,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_08_topo_lex_min_r0_c2",
+          "seq_len": 4068,
+          "prompt_len": 3754,
+          "gen_len": 314,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_08_topo_lex_min_r0_c3",
+          "seq_len": 4107,
+          "prompt_len": 3754,
+          "gen_len": 353,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_07_largest_rectangle",
+      "round": 0,
+      "rewards": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "advantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_reward_variance": false,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_07_largest_rectangle_r0_c0",
+          "seq_len": 3841,
+          "prompt_len": 3656,
+          "gen_len": 185,
+          "reward": 0.0,
+          "failure_reason": "wrong_answer",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_07_largest_rectangle_r0_c1",
+          "seq_len": 3799,
+          "prompt_len": 3656,
+          "gen_len": 143,
+          "reward": 0.0,
+          "failure_reason": "wrong_answer",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_07_largest_rectangle_r0_c2",
+          "seq_len": 3843,
+          "prompt_len": 3656,
+          "gen_len": 187,
+          "reward": 0.0,
+          "failure_reason": "wrong_answer",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_07_largest_rectangle_r0_c3",
+          "seq_len": 3841,
+          "prompt_len": 3656,
+          "gen_len": 185,
+          "reward": 0.0,
+          "failure_reason": "wrong_answer",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_06_min_coins",
+      "round": 0,
+      "rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "advantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_reward_variance": false,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_06_min_coins_r0_c0",
+          "seq_len": 3798,
+          "prompt_len": 3638,
+          "gen_len": 160,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_06_min_coins_r0_c1",
+          "seq_len": 3804,
+          "prompt_len": 3638,
+          "gen_len": 166,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_06_min_coins_r0_c2",
+          "seq_len": 3800,
+          "prompt_len": 3638,
+          "gen_len": 162,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_06_min_coins_r0_c3",
+          "seq_len": 3817,
+          "prompt_len": 3638,
+          "gen_len": 179,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_05_subarray_sum_k",
+      "round": 0,
+      "rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "advantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_reward_variance": false,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_05_subarray_sum_k_r0_c0",
+          "seq_len": 3902,
+          "prompt_len": 3647,
+          "gen_len": 255,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_05_subarray_sum_k_r0_c1",
+          "seq_len": 3790,
+          "prompt_len": 3647,
+          "gen_len": 143,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_05_subarray_sum_k_r0_c2",
+          "seq_len": 3788,
+          "prompt_len": 3647,
+          "gen_len": 141,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_05_subarray_sum_k_r0_c3",
+          "seq_len": 3795,
+          "prompt_len": 3647,
+          "gen_len": 148,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_04_shortest_path",
+      "round": 0,
+      "rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "advantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_reward_variance": false,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_04_shortest_path_r0_c0",
+          "seq_len": 3977,
+          "prompt_len": 3744,
+          "gen_len": 233,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_04_shortest_path_r0_c1",
+          "seq_len": 3980,
+          "prompt_len": 3744,
+          "gen_len": 236,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_04_shortest_path_r0_c2",
+          "seq_len": 3977,
+          "prompt_len": 3744,
+          "gen_len": 233,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_04_shortest_path_r0_c3",
+          "seq_len": 3980,
+          "prompt_len": 3744,
+          "gen_len": 236,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_03_min_ship_capacity",
+      "round": 0,
+      "rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "advantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_reward_variance": false,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_03_min_ship_capacity_r0_c0",
+          "seq_len": 3890,
+          "prompt_len": 3694,
+          "gen_len": 196,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_03_min_ship_capacity_r0_c1",
+          "seq_len": 3866,
+          "prompt_len": 3694,
+          "gen_len": 172,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_03_min_ship_capacity_r0_c2",
+          "seq_len": 3866,
+          "prompt_len": 3694,
+          "gen_len": 172,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_03_min_ship_capacity_r0_c3",
+          "seq_len": 3869,
+          "prompt_len": 3694,
+          "gen_len": 175,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_02_merge_intervals",
+      "round": 0,
+      "rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "advantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_reward_variance": false,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_02_merge_intervals_r0_c0",
+          "seq_len": 3847,
+          "prompt_len": 3686,
+          "gen_len": 161,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_02_merge_intervals_r0_c1",
+          "seq_len": 3850,
+          "prompt_len": 3686,
+          "gen_len": 164,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_02_merge_intervals_r0_c2",
+          "seq_len": 3850,
+          "prompt_len": 3686,
+          "gen_len": 164,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_02_merge_intervals_r0_c3",
+          "seq_len": 3850,
+          "prompt_len": 3686,
+          "gen_len": 164,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    },
+    {
+      "problem_id": "train_01_max_subarray",
+      "round": 0,
+      "rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "advantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_reward_variance": false,
+      "rollouts": [
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_01_max_subarray_r0_c0",
+          "seq_len": 3733,
+          "prompt_len": 3623,
+          "gen_len": 110,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_01_max_subarray_r0_c1",
+          "seq_len": 3733,
+          "prompt_len": 3623,
+          "gen_len": 110,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_01_max_subarray_r0_c2",
+          "seq_len": 3733,
+          "prompt_len": 3623,
+          "gen_len": 110,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        },
+        {
+          "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/cohort/train_01_max_subarray_r0_c3",
+          "seq_len": 3733,
+          "prompt_len": 3623,
+          "gen_len": 110,
+          "reward": 1.0,
+          "failure_reason": "ok",
+          "has_h15": true,
+          "has_moe": true,
+          "has_qsa": true
+        }
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "problem_id": "probe_01_lis_strict",
+      "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/probes/probe_01_lis_strict",
+      "seq_len": 3760,
+      "prompt_len": 3638,
+      "n_response_tokens": 122
+    },
+    {
+      "problem_id": "probe_02_knapsack_01",
+      "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/probes/probe_02_knapsack_01",
+      "seq_len": 3798,
+      "prompt_len": 3662,
+      "n_response_tokens": 136
+    },
+    {
+      "problem_id": "probe_03_longest_unique_substr",
+      "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/probes/probe_03_longest_unique_substr",
+      "seq_len": 3736,
+      "prompt_len": 3621,
+      "n_response_tokens": 115
+    },
+    {
+      "problem_id": "probe_04_mst_kruskal",
+      "traj_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/probes/probe_04_mst_kruskal",
+      "seq_len": 3951,
+      "prompt_len": 3730,
+      "n_response_tokens": 221
+    }
+  ],
+  "timing": {
+    "total_rollout_s": 3267.488,
+    "total_sandbox_s": 36.394,
+    "total_cohort_stage_s": 3372.115
+  }
+}

@@ -1,0 +1,400 @@
+{
+  "adapter_fingerprint": "b7065f290ef900a24996e8383f005efe4f43d5a4e7f6a45fe10530f8673bf7d9",
+  "base_model_repo": "Qwen/Qwen4-35B-A3B",
+  "base_model_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "inventory": {
+    "gdn_modules": [],
+    "is_suffix_only": true,
+    "modified_layers": [
+      19,
+      23,
+      27,
+      31,
+      35,
+      39
+    ],
+    "other_modules": [],
+    "prefix_end_layer": 16,
+    "prefix_modified_layers": [],
+    "qsa_modules": [
+      "model.language_model.layers.19.self_attn.k_proj",
+      "model.language_model.layers.19.self_attn.o_proj",
+      "model.language_model.layers.19.self_attn.q_proj",
+      "model.language_model.layers.19.self_attn.v_proj",
+      "model.language_model.layers.23.self_attn.k_proj",
+      "model.language_model.layers.23.self_attn.o_proj",
+      "model.language_model.layers.23.self_attn.q_proj",
+      "model.language_model.layers.23.self_attn.v_proj",
+      "model.language_model.layers.27.self_attn.k_proj",
+      "model.language_model.layers.27.self_attn.o_proj",
+      "model.language_model.layers.27.self_attn.q_proj",
+      "model.language_model.layers.27.self_attn.v_proj",
+      "model.language_model.layers.31.self_attn.k_proj",
+      "model.language_model.layers.31.self_attn.o_proj",
+      "model.language_model.layers.31.self_attn.q_proj",
+      "model.language_model.layers.31.self_attn.v_proj",
+      "model.language_model.layers.35.self_attn.k_proj",
+      "model.language_model.layers.35.self_attn.o_proj",
+      "model.language_model.layers.35.self_attn.q_proj",
+      "model.language_model.layers.35.self_attn.v_proj",
+      "model.language_model.layers.39.self_attn.k_proj",
+      "model.language_model.layers.39.self_attn.o_proj",
+      "model.language_model.layers.39.self_attn.q_proj",
+      "model.language_model.layers.39.self_attn.v_proj"
+    ],
+    "routed_expert_or_gate_modules": [],
+    "shared_expert_modules": [],
+    "suffix_modified_layers": [
+      19,
+      23,
+      27,
+      31,
+      35,
+      39
+    ],
+    "total_modules": 24
+  },
+  "lora_alpha": 64.0,
+  "lora_r": 32,
+  "merge_stats": [
+    {
+      "delta_cosine": 0.630756079356236,
+      "intended_delta_frob": 0.08614205569028854,
+      "max_abs_rounding_error": 9.963008051272482e-05,
+      "module_name": "model.language_model.layers.19.self_attn.q_proj",
+      "realized_delta_frob": 0.07021906226873398,
+      "retained_energy_ratio": 0.8151542438364436,
+      "rounding_error_frob": 0.0687214657664299,
+      "shape": [
+        8192,
+        2048
+      ],
+      "zeroed_element_fraction": 0.7711005210876465
+    },
+    {
+      "delta_cosine": 0.6667738942341487,
+      "intended_delta_frob": 0.021465227007865906,
+      "max_abs_rounding_error": 9.24895066418685e-05,
+      "module_name": "model.language_model.layers.19.self_attn.k_proj",
+      "realized_delta_frob": 0.01821140944957733,
+      "retained_energy_ratio": 0.848414481845628,
+      "rounding_error_frob": 0.016465457156300545,
+      "shape": [
+        512,
+        2048
+      ],
+      "zeroed_element_fraction": 0.7359409332275391
+    },
+    {
+      "delta_cosine": 0.6258625737399015,
+      "intended_delta_frob": 0.021862486377358437,
+      "max_abs_rounding_error": 0.00010194180504186079,
+      "module_name": "model.language_model.layers.19.self_attn.v_proj",
+      "realized_delta_frob": 0.017436271533370018,
+      "retained_energy_ratio": 0.7975429341571889,
+      "rounding_error_frob": 0.0174594447016716,
+      "shape": [
+        512,
+        2048
+      ],
+      "zeroed_element_fraction": 0.7660961151123047
+    },
+    {
+      "delta_cosine": 0.47400457504874405,
+      "intended_delta_frob": 0.04327576607465744,
+      "max_abs_rounding_error": 7.17675284249708e-05,
+      "module_name": "model.language_model.layers.19.self_attn.o_proj",
+      "realized_delta_frob": 0.027233246713876724,
+      "retained_energy_ratio": 0.629295543073579,
+      "rounding_error_frob": 0.03869329020380974,
+      "shape": [
+        2048,
+        4096
+      ],
+      "zeroed_element_fraction": 0.8770697116851807
+    },
+    {
+      "delta_cosine": 0.6464757172882265,
+      "intended_delta_frob": 0.08667350560426712,
+      "max_abs_rounding_error": 0.00010781875607790425,
+      "module_name": "model.language_model.layers.23.self_attn.q_proj",
+      "realized_delta_frob": 0.07202304154634476,
+      "retained_energy_ratio": 0.8309695222803923,
+      "rounding_error_frob": 0.06805071234703064,
+      "shape": [
+        8192,
+        2048
+      ],
+      "zeroed_element_fraction": 0.7570267915725708
+    },
+    {
+      "delta_cosine": 0.6491015516610431,
+      "intended_delta_frob": 0.021596629172563553,
+      "max_abs_rounding_error": 0.00010578062938293442,
+      "module_name": "model.language_model.layers.23.self_attn.k_proj",
+      "realized_delta_frob": 0.017883578315377235,
+      "retained_energy_ratio": 0.828072666918623,
+      "rounding_error_frob": 0.016877122223377228,
+      "shape": [
+        512,
+        2048
+      ],
+      "zeroed_element_fraction": 0.750056266784668
+    },
+    {
+      "delta_cosine": 0.5709744532839852,
+      "intended_delta_frob": 0.021784115582704544,
+      "max_abs_rounding_error": 9.978123125620186e-05,
+      "module_name": "model.language_model.layers.23.self_attn.v_proj",
+      "realized_delta_frob": 0.016033142805099487,
+      "retained_energy_ratio": 0.7360015486618594,
+      "rounding_error_frob": 0.018241772428154945,
+      "shape": [
+        512,
+        2048
+      ],
+      "zeroed_element_fraction": 0.8105106353759766
+    },
+    {
+      "delta_cosine": 0.47537506240271304,
+      "intended_delta_frob": 0.043389029800891876,
+      "max_abs_rounding_error": 7.62780400691554e-05,
+      "module_name": "model.language_model.layers.23.self_attn.o_proj",
+      "realized_delta_frob": 0.02733917534351349,
+      "retained_energy_ratio": 0.630094184381867,
+      "rounding_error_frob": 0.03875868767499924,
+      "shape": [
+        2048,
+        4096
+      ],
+      "zeroed_element_fraction": 0.8752956390380859
+    },
+    {
+      "delta_cosine": 0.6515779413079578,
+      "intended_delta_frob": 0.08722637593746185,
+      "max_abs_rounding_error": 0.00010016497253673151,
+      "module_name": "model.language_model.layers.27.self_attn.q_proj",
+      "realized_delta_frob": 0.07268103212118149,
+      "retained_energy_ratio": 0.833246037566563,
+      "rounding_error_frob": 0.06805841624736786,
+      "shape": [
+        8192,
+        2048
+      ],
+      "zeroed_element_fraction": 0.7512934803962708
+    },
+    {
+      "delta_cosine": 0.6963690450746748,
+      "intended_delta_frob": 0.02184378169476986,
+      "max_abs_rounding_error": 9.271579619962722e-05,
+      "module_name": "model.language_model.layers.27.self_attn.k_proj",
+      "realized_delta_frob": 0.01912350207567215,
+      "retained_energy_ratio": 0.8754666359008231,
+      "rounding_error_frob": 0.016157735139131546,
+      "shape": [
+        512,
+        2048
+      ],
+      "zeroed_element_fraction": 0.7039470672607422
+    },
+    {
+      "delta_cosine": 0.6643102951027515,
+      "intended_delta_frob": 0.021821483969688416,
+      "max_abs_rounding_error": 9.831509669311345e-05,
+      "module_name": "model.language_model.layers.27.self_attn.v_proj",
+      "realized_delta_frob": 0.018118826672434807,
+      "retained_energy_ratio": 0.8303205546242015,
+      "rounding_error_frob": 0.0167080145329237,
+      "shape": [
+        512,
+        2048
+      ],
+      "zeroed_element_fraction": 0.7309770584106445
+    },
+    {
+      "delta_cosine": 0.5063273903481532,
+      "intended_delta_frob": 0.043317534029483795,
+      "max_abs_rounding_error": 7.020121847745031e-05,
+      "module_name": "model.language_model.layers.27.self_attn.o_proj",
+      "realized_delta_frob": 0.028949640691280365,
+      "retained_energy_ratio": 0.668312297546208,
+      "rounding_error_frob": 0.03800796717405319,
+      "shape": [
+        2048,
+        4096
+      ],
+      "zeroed_element_fraction": 0.857756495475769
+    },
+    {
+      "delta_cosine": 0.6577064879151625,
+      "intended_delta_frob": 0.08749080449342728,
+      "max_abs_rounding_error": 9.709042933536693e-05,
+      "module_name": "model.language_model.layers.31.self_attn.q_proj",
+      "realized_delta_frob": 0.07356048375368118,
+      "retained_energy_ratio": 0.8407796016918258,
+      "rounding_error_frob": 0.06784295290708542,
+      "shape": [
+        8192,
+        2048
+      ],
+      "zeroed_element_fraction": 0.745449960231781
+    },
+    {
+      "delta_cosine": 0.7243182181527935,
+      "intended_delta_frob": 0.021914295852184296,
+      "max_abs_rounding_error": 9.015981777338311e-05,
+      "module_name": "model.language_model.layers.31.self_attn.k_proj",
+      "realized_delta_frob": 0.01972818374633789,
+      "retained_energy_ratio": 0.900242648881255,
+      "rounding_error_frob": 0.01559319905936718,
+      "shape": [
+        512,
+        2048
+      ],
+      "zeroed_element_fraction": 0.6733779907226562
+    },
+    {
+      "delta_cosine": 0.6333095185299419,
+      "intended_delta_frob": 0.02207285352051258,
+      "max_abs_rounding_error": 0.0001045058888848871,
+      "module_name": "model.language_model.layers.31.self_attn.v_proj",
+      "realized_delta_frob": 0.01763455756008625,
+      "retained_energy_ratio": 0.7989251386866784,
+      "rounding_error_frob": 0.01746886782348156,
+      "shape": [
+        512,
+        2048
+      ],
+      "zeroed_element_fraction": 0.7562751770019531
+    },
+    {
+      "delta_cosine": 0.48739282052427924,
+      "intended_delta_frob": 0.0433826819062233,
+      "max_abs_rounding_error": 6.900406151544303e-05,
+      "module_name": "model.language_model.layers.31.self_attn.o_proj",
+      "realized_delta_frob": 0.027989530935883522,
+      "retained_energy_ratio": 0.6451775156820905,
+      "rounding_error_frob": 0.038494378328323364,
+      "shape": [
+        2048,
+        4096
+      ],
+      "zeroed_element_fraction": 0.8688851594924927
+    },
+    {
+      "delta_cosine": 0.7084361007125598,
+      "intended_delta_frob": 0.08776440471410751,
+      "max_abs_rounding_error": 0.00010688081238185987,
+      "module_name": "model.language_model.layers.35.self_attn.q_proj",
+      "realized_delta_frob": 0.07752882689237595,
+      "retained_energy_ratio": 0.8833743833268857,
+      "rounding_error_frob": 0.06384832412004471,
+      "shape": [
+        8192,
+        2048
+      ],
+      "zeroed_element_fraction": 0.690070390701294
+    },
+    {
+      "delta_cosine": 0.7728017736988024,
+      "intended_delta_frob": 0.02191193960607052,
+      "max_abs_rounding_error": 9.800498082768172e-05,
+      "module_name": "model.language_model.layers.35.self_attn.k_proj",
+      "realized_delta_frob": 0.02039593830704689,
+      "retained_energy_ratio": 0.9308139157793391,
+      "rounding_error_frob": 0.0143309710547328,
+      "shape": [
+        512,
+        2048
+      ],
+      "zeroed_element_fraction": 0.6078109741210938
+    },
+    {
+      "delta_cosine": 0.6762549109836093,
+      "intended_delta_frob": 0.02197383902966976,
+      "max_abs_rounding_error": 8.944150613388047e-05,
+      "module_name": "model.language_model.layers.35.self_attn.v_proj",
+      "realized_delta_frob": 0.018127689138054848,
+      "retained_energy_ratio": 0.8249668668992377,
+      "rounding_error_frob": 0.016513943672180176,
+      "shape": [
+        512,
+        2048
+      ],
+      "zeroed_element_fraction": 0.706787109375
+    },
+    {
+      "delta_cosine": 0.4505253353300207,
+      "intended_delta_frob": 0.04370024427771568,
+      "max_abs_rounding_error": 7.96427993918769e-05,
+      "module_name": "model.language_model.layers.35.self_attn.o_proj",
+      "realized_delta_frob": 0.026160575449466705,
+      "retained_energy_ratio": 0.5986368241608873,
+      "rounding_error_frob": 0.03954702243208885,
+      "shape": [
+        2048,
+        4096
+      ],
+      "zeroed_element_fraction": 0.8885926008224487
+    },
+    {
+      "delta_cosine": 0.6493829230337199,
+      "intended_delta_frob": 0.08759095519781113,
+      "max_abs_rounding_error": 0.00010532352462178096,
+      "module_name": "model.language_model.layers.39.self_attn.q_proj",
+      "realized_delta_frob": 0.07275521755218506,
+      "retained_energy_ratio": 0.8306247761298896,
+      "rounding_error_frob": 0.06849414855241776,
+      "shape": [
+        8192,
+        2048
+      ],
+      "zeroed_element_fraction": 0.7521756887435913
+    },
+    {
+      "delta_cosine": 0.7448001160608684,
+      "intended_delta_frob": 0.021991830319166183,
+      "max_abs_rounding_error": 0.00010076061153085902,
+      "module_name": "model.language_model.layers.39.self_attn.k_proj",
+      "realized_delta_frob": 0.01996929757297039,
+      "retained_energy_ratio": 0.9080325413190766,
+      "rounding_error_frob": 0.015107653103768826,
+      "shape": [
+        512,
+        2048
+      ],
+      "zeroed_element_fraction": 0.6423006057739258
+    },
+    {
+      "delta_cosine": 0.6843095401655326,
+      "intended_delta_frob": 0.021978460252285004,
+      "max_abs_rounding_error": 0.00010504811507416889,
+      "module_name": "model.language_model.layers.39.self_attn.v_proj",
+      "realized_delta_frob": 0.018773216754198074,
+      "retained_energy_ratio": 0.8541643290160104,
+      "rounding_error_frob": 0.01645561307668686,
+      "shape": [
+        512,
+        2048
+      ],
+      "zeroed_element_fraction": 0.7110586166381836
+    },
+    {
+      "delta_cosine": 0.506360000933455,
+      "intended_delta_frob": 0.04418419674038887,
+      "max_abs_rounding_error": 7.331658707698807e-05,
+      "module_name": "model.language_model.layers.39.self_attn.o_proj",
+      "realized_delta_frob": 0.029475145041942596,
+      "retained_energy_ratio": 0.6670969988461802,
+      "rounding_error_frob": 0.038757555186748505,
+      "shape": [
+        2048,
+        4096
+      ],
+      "zeroed_element_fraction": 0.8568377494812012
+    }
+  ],
+  "metadata": {},
+  "policy_step": 3,
+  "publication_mode": "unmerged_dynamic"
+}

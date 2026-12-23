@@ -1,0 +1,160 @@
+{
+  "reduction_mode": "kernel",
+  "canonical_sort": true,
+  "lengths": {
+    "2051": {
+      "inactive": {
+        "wall_ms": [
+          192.59,
+          154.86
+        ],
+        "repeat": {
+          "n_tokens": 2050,
+          "mean_signed_delta": 0.0,
+          "mean_abs_delta": 0.0,
+          "p95_abs_delta": 0.0,
+          "p99_abs_delta": 0.0,
+          "max_abs_delta": 0.0,
+          "fp32_bit_mismatch_rate": 0.0,
+          "ratio_mean": 1.0,
+          "ratio_min": 1.0,
+          "ratio_p05": 1.0,
+          "ratio_p95": 1.0,
+          "ratio_max": 1.0,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.0,
+          "ess_fraction": 1.0,
+          "sampled_kl_k1": 0.0,
+          "sampled_kl_k3": 0.0
+        }
+      },
+      "zero_lora": {
+        "wall_ms": [
+          313.23,
+          241.25
+        ],
+        "repeat": {
+          "n_tokens": 2050,
+          "mean_signed_delta": 0.0,
+          "mean_abs_delta": 0.0,
+          "p95_abs_delta": 0.0,
+          "p99_abs_delta": 0.0,
+          "max_abs_delta": 0.0,
+          "fp32_bit_mismatch_rate": 0.0,
+          "ratio_mean": 1.0,
+          "ratio_min": 1.0,
+          "ratio_p05": 1.0,
+          "ratio_p95": 1.0,
+          "ratio_max": 1.0,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.0,
+          "ess_fraction": 1.0,
+          "sampled_kl_k1": 0.0,
+          "sampled_kl_k3": 0.0
+        }
+      },
+      "active_r32": {
+        "wall_ms": [
+          288.54,
+          263.77
+        ],
+        "repeat": {
+          "n_tokens": 2050,
+          "mean_signed_delta": 0.0,
+          "mean_abs_delta": 0.0,
+          "p95_abs_delta": 0.0,
+          "p99_abs_delta": 0.0,
+          "max_abs_delta": 0.0,
+          "fp32_bit_mismatch_rate": 0.0,
+          "ratio_mean": 1.0,
+          "ratio_min": 1.0,
+          "ratio_p05": 1.0,
+          "ratio_p95": 1.0,
+          "ratio_max": 1.0,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.0,
+          "ess_fraction": 1.0,
+          "sampled_kl_k1": 0.0,
+          "sampled_kl_k3": 0.0
+        }
+      }
+    },
+    "4097": {
+      "inactive": {
+        "wall_ms": [
+          199.84,
+          172.82
+        ],
+        "repeat": {
+          "n_tokens": 4096,
+          "mean_signed_delta": 0.0,
+          "mean_abs_delta": 0.0,
+          "p95_abs_delta": 0.0,
+          "p99_abs_delta": 0.0,
+          "max_abs_delta": 0.0,
+          "fp32_bit_mismatch_rate": 0.0,
+          "ratio_mean": 1.0,
+          "ratio_min": 1.0,
+          "ratio_p05": 1.0,
+          "ratio_p95": 1.0,
+          "ratio_max": 1.0,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.0,
+          "ess_fraction": 1.0,
+          "sampled_kl_k1": 0.0,
+          "sampled_kl_k3": 0.0
+        }
+      },
+      "zero_lora": {
+        "wall_ms": [
+          276.88,
+          259.55
+        ],
+        "repeat": {
+          "n_tokens": 4096,
+          "mean_signed_delta": 0.0,
+          "mean_abs_delta": 0.0,
+          "p95_abs_delta": 0.0,
+          "p99_abs_delta": 0.0,
+          "max_abs_delta": 0.0,
+          "fp32_bit_mismatch_rate": 0.0,
+          "ratio_mean": 1.0,
+          "ratio_min": 1.0,
+          "ratio_p05": 1.0,
+          "ratio_p95": 1.0,
+          "ratio_max": 1.0,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.0,
+          "ess_fraction": 1.0,
+          "sampled_kl_k1": 0.0,
+          "sampled_kl_k3": 0.0
+        }
+      },
+      "active_r32": {
+        "wall_ms": [
+          255.46,
+          252.49
+        ],
+        "repeat": {
+          "n_tokens": 4096,
+          "mean_signed_delta": 0.0,
+          "mean_abs_delta": 0.0,
+          "p95_abs_delta": 0.0,
+          "p99_abs_delta": 0.0,
+          "max_abs_delta": 0.0,
+          "fp32_bit_mismatch_rate": 0.0,
+          "ratio_mean": 1.0,
+          "ratio_min": 1.0,
+          "ratio_p05": 1.0,
+          "ratio_p95": 1.0,
+          "ratio_max": 1.0,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.0,
+          "ess_fraction": 1.0,
+          "sampled_kl_k1": 0.0,
+          "sampled_kl_k3": 0.0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "reduction_mode": "atomic",
+  "canonical_sort": true,
+  "lengths": {
+    "2051": {
+      "inactive": {
+        "wall_ms": [
+          194.26,
+          153.78
+        ],
+        "repeat": {
+          "n_tokens": 2050,
+          "mean_signed_delta": 0.0,
+          "mean_abs_delta": 0.0,
+          "p95_abs_delta": 0.0,
+          "p99_abs_delta": 0.0,
+          "max_abs_delta": 0.0,
+          "fp32_bit_mismatch_rate": 0.0,
+          "ratio_mean": 1.0,
+          "ratio_min": 1.0,
+          "ratio_p05": 1.0,
+          "ratio_p95": 1.0,
+          "ratio_max": 1.0,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.0,
+          "ess_fraction": 1.0,
+          "sampled_kl_k1": 0.0,
+          "sampled_kl_k3": 0.0
+        }
+      },
+      "zero_lora": {
+        "wall_ms": [
+          302.65,
+          226.67
+        ],
+        "repeat": {
+          "n_tokens": 2050,
+          "mean_signed_delta": 0.0,
+          "mean_abs_delta": 0.0,
+          "p95_abs_delta": 0.0,
+          "p99_abs_delta": 0.0,
+          "max_abs_delta": 0.0,
+          "fp32_bit_mismatch_rate": 0.0,
+          "ratio_mean": 1.0,
+          "ratio_min": 1.0,
+          "ratio_p05": 1.0,
+          "ratio_p95": 1.0,
+          "ratio_max": 1.0,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.0,
+          "ess_fraction": 1.0,
+          "sampled_kl_k1": 0.0,
+          "sampled_kl_k3": 0.0
+        }
+      },
+      "active_r32": {
+        "wall_ms": [
+          295.23,
+          256.0
+        ],
+        "repeat": {
+          "n_tokens": 2050,
+          "mean_signed_delta": 0.001456260497178563,
+          "mean_abs_delta": 0.030647013440849157,
+          "p95_abs_delta": 0.12562645673751832,
+          "p99_abs_delta": 0.30449292182922355,
+          "max_abs_delta": 1.4365644454956055,
+          "fp32_bit_mismatch_rate": 0.7619512195121951,
+          "ratio_mean": 1.0050439060330154,
+          "ratio_min": 0.2377431367465748,
+          "ratio_p05": 0.911810433465641,
+          "ratio_p95": 1.1000076469465518,
+          "ratio_max": 3.8468908227664094,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.001951219512195122,
+          "ess_fraction": 0.9901727548658485,
+          "sampled_kl_k1": -0.001456260497178563,
+          "sampled_kl_k3": 0.0035876455358368536
+        }
+      }
+    },
+    "4097": {
+      "inactive": {
+        "wall_ms": [
+          202.16,
+          173.58
+        ],
+        "repeat": {
+          "n_tokens": 4096,
+          "mean_signed_delta": 0.0,
+          "mean_abs_delta": 0.0,
+          "p95_abs_delta": 0.0,
+          "p99_abs_delta": 0.0,
+          "max_abs_delta": 0.0,
+          "fp32_bit_mismatch_rate": 0.0,
+          "ratio_mean": 1.0,
+          "ratio_min": 1.0,
+          "ratio_p05": 1.0,
+          "ratio_p95": 1.0,
+          "ratio_max": 1.0,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.0,
+          "ess_fraction": 1.0,
+          "sampled_kl_k1": 0.0,
+          "sampled_kl_k3": 0.0
+        }
+      },
+      "zero_lora": {
+        "wall_ms": [
+          247.08,
+          264.4
+        ],
+        "repeat": {
+          "n_tokens": 4096,
+          "mean_signed_delta": 0.0,
+          "mean_abs_delta": 0.0,
+          "p95_abs_delta": 0.0,
+          "p99_abs_delta": 0.0,
+          "max_abs_delta": 0.0,
+          "fp32_bit_mismatch_rate": 0.0,
+          "ratio_mean": 1.0,
+          "ratio_min": 1.0,
+          "ratio_p05": 1.0,
+          "ratio_p95": 1.0,
+          "ratio_max": 1.0,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.0,
+          "ess_fraction": 1.0,
+          "sampled_kl_k1": 0.0,
+          "sampled_kl_k3": 0.0
+        }
+      },
+      "active_r32": {
+        "wall_ms": [
+          245.14,
+          243.55
+        ],
+        "repeat": {
+          "n_tokens": 4096,
+          "mean_signed_delta": 0.00021990447964177762,
+          "mean_abs_delta": 0.03903680810202752,
+          "p95_abs_delta": 0.18438498675823212,
+          "p99_abs_delta": 0.42750260829925585,
+          "max_abs_delta": 1.682551383972168,
+          "fp32_bit_mismatch_rate": 0.6826171875,
+          "ratio_mean": 1.0057865393365393,
+          "ratio_min": 0.26570758812069517,
+          "ratio_p05": 0.8944979851791623,
+          "ratio_p95": 1.1202481256081076,
+          "ratio_max": 5.379263043194878,
+          "tis_cap": 2.0,
+          "tis_clipped_fraction": 0.003173828125,
+          "ess_fraction": 0.983118221584254,
+          "sampled_kl_k1": -0.00021990447964177762,
+          "sampled_kl_k3": 0.005566634856897429
+        }
+      }
+    }
+  }
+}

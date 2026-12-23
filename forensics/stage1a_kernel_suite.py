@@ -213,12 +213,13 @@ def cmd_microbench(out_json: str) -> None:
         }
 
     # 3. Frozen-QKV isolated index-permutation proof (Flash-QSA Triton online softmax)
+    # Exact Qwen4-35B-A3B QSA geometry: 2 KV heads, GQA ratio 8 (16 Q heads), head_dim 256
     T_qkv = 4097
-    H_q, H_kv, D = 32, 4, 128
+    H_kv, GQA, D = 2, 8, 256
     gen = torch.Generator(device="cuda").manual_seed(42)
-    q = torch.randn((1, H_q, T_qkv, D), dtype=torch.bfloat16, device="cuda", generator=gen)
-    k = torch.randn((1, H_kv, T_qkv, D), dtype=torch.bfloat16, device="cuda", generator=gen)
-    v = torch.randn((1, H_kv, T_qkv, D), dtype=torch.bfloat16, device="cuda", generator=gen)
+    q = torch.randn((T_qkv, H_kv, GQA, D), dtype=torch.bfloat16, device="cuda", generator=gen)
+    k = torch.randn((H_kv, T_qkv, D), dtype=torch.bfloat16, device="cuda", generator=gen)
+    v = torch.randn((H_kv, T_qkv, D), dtype=torch.bfloat16, device="cuda", generator=gen)
     # Build two different permutations of the EXACT same valid top-512 block set per query
     topg_canon = torch.full((T_qkv, K), -1, dtype=torch.int32, device="cuda")
     topg_perm1 = torch.full((T_qkv, K), -1, dtype=torch.int32, device="cuda")
@@ -254,9 +255,9 @@ def cmd_microbench(out_json: str) -> None:
 
     # Evaluate on sparse query rows (pos >= 2051)
     report["frozen_qkv_permutation"] = {
-        "canonical_repeat_sparse_rows": _diff_stats(out_c1[:, :, 2051:, :], out_c2[:, :, 2051:, :]),
-        "perm1_vs_canonical_sparse_rows": _diff_stats(out_c1[:, :, 2051:, :], out_p1[:, :, 2051:, :]),
-        "perm1_vs_perm2_sparse_rows": _diff_stats(out_p1[:, :, 2051:, :], out_p2[:, :, 2051:, :]),
+        "canonical_repeat_sparse_rows": _diff_stats(out_c1[2051:], out_c2[2051:]),
+        "perm1_vs_canonical_sparse_rows": _diff_stats(out_c1[2051:], out_p1[2051:]),
+        "perm1_vs_perm2_sparse_rows": _diff_stats(out_p1[2051:], out_p2[2051:]),
     }
 
     # 4. Synchronized CUDA-event sort overhead at T = 4097, 16384, 32768
@@ -293,7 +294,7 @@ def cmd_e2e_overhead(model_path: str, fixtures_dir: str, out_json: str, *, canon
     from forensics.stage0_rootcause_proofs import make_llm, score_prefill
 
     patch_vllm_qsa_canonical_sort(enable=canonical_sort)
-    llm = make_llm(model_path, enable_lora=False, max_model_len=32768)
+    llm = make_llm(model_path, enable_lora=False, max_model_len=33024)
     report: dict[str, Any] = {"canonical_sort": canonical_sort, "lengths": {}}
 
     src_32k = torch.load(Path(fixtures_dir) / "wikitext_T32768.pt", map_location="cpu", weights_only=True)

@@ -86,7 +86,12 @@ def cmd_rollout_cohort(
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
 
-    tok = AutoTokenizer.from_pretrained(model_path, subfolder="tokenizer", trust_remote_code=True) if (Path(model_path) / "tokenizer").is_dir() else AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+    if (Path(model_path) / "tokenizer-compat").is_dir():
+        tok = AutoTokenizer.from_pretrained(model_path, subfolder="tokenizer-compat", trust_remote_code=True)
+    elif (Path(model_path) / "tokenizer").is_dir():
+        tok = AutoTokenizer.from_pretrained(model_path, subfolder="tokenizer", trust_remote_code=True)
+    else:
+        tok = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
 
     def _encode_chat_prompt(user_text: str) -> list[int]:
         msgs = [{"role": "user", "content": user_text}]
@@ -117,17 +122,20 @@ def cmd_rollout_cohort(
     total_sandbox_s = 0.0
 
     try:
-        # Sample single trajectories cleanly so recorder captures exact per-rollout decode h15/MoE/QSA
+        # Walk hardest-first so strong 35B model yields mixed-reward groups quickly;
+        # round 0 uses temperature=1.0, round 1 uses temperature=1.2 if more mixed groups are needed.
+        ordered_train = list(reversed(train_specs))
         for round_idx in range(2):
             if len(cohort_groups) >= target_mixed_problems:
                 break
             already = {g["problem_id"] for g in cohort_groups}
-            for s_idx, spec in enumerate(train_specs):
+            temp_r = 1.0 if round_idx == 0 else 1.2
+            for s_idx, spec in enumerate(ordered_train):
                 if len(cohort_groups) >= target_mixed_problems:
                     break
                 if spec.problem.problem_id in already:
                     continue
-                prompt_text = build_long_context_repair_prompt(spec, context_blocks=18)
+                prompt_text = build_long_context_repair_prompt(spec, context_blocks=12)
                 prompt_ids = _encode_chat_prompt(prompt_text)
 
                 group_rollouts = []
@@ -135,7 +143,7 @@ def cmd_rollout_cohort(
                 for c_idx in range(completions_per_problem):
                     seed = 20261223 + round_idx * 10000 + s_idx * 100 + c_idx
                     sp = SamplingParams(
-                        temperature=1.0,
+                        temperature=temp_r,
                         top_p=1.0,
                         top_k=-1,
                         max_tokens=max_new_tokens,
@@ -215,7 +223,10 @@ def cmd_rollout_cohort(
                         }
                     )
 
-                advs = compute_rloo_advantages(rewards)
+                advs_t, _ = compute_rloo_advantages(
+                    torch.tensor(rewards, dtype=torch.float32), group_size=len(rewards)
+                )
+                advs = [float(x) for x in advs_t.tolist()]
                 has_var = any(abs(a) > 1e-8 for a in advs)
                 group_rec = {
                     "problem_id": spec.problem.problem_id,
@@ -242,7 +253,7 @@ def cmd_rollout_cohort(
         # Generate & prefill-score 4 DISJOINT held-out fixed probe trajectories under zero_base
         probe_records = []
         for p_idx, pspec in enumerate(probe_specs):
-            p_text = build_long_context_repair_prompt(pspec, context_blocks=18)
+            p_text = build_long_context_repair_prompt(pspec, context_blocks=12)
             p_ids = _encode_chat_prompt(p_text)
             # Use verified reference solution tokens as fixed probe response so probe responses are
             # realistic, clean, deterministic, and strictly disjoint from training problems!

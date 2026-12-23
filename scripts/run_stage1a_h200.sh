@@ -17,8 +17,8 @@ export VLLM_ENABLE_V1_MULTIPROCESSING=0
 export HF_HUB_ENABLE_HF_TRANSFER=1
 
 echo "=== [0/4] Prepare WikiText-103 fixtures (16K, 32K, 131K) + Diagnostic LoRAs ==="
-python3 benchmarks/run.py prepare-text --cache-dir "${ROOT}/cache/stage1a" --lengths 16384 32768 131072
-python3 -m forensics.h200_stage0_pilot make-diag-loras --snapshot-dir "${SNAP}" --out-dir "${DIAG}"
+python3 -m benchmarks.run prepare-text --cache-dir "${ROOT}/cache/stage1a" --lengths 16384 32768 131072
+python3 -m forensics.h200_stage0_pilot build-diagnostic-loras --snapshot-dir "${SNAP}" --out-dir "${DIAG}"
 
 ZERO_LORA="${DIAG}/qsa_suffix_zero_r32"
 NZ_LORA="${DIAG}/qsa_suffix_controlled_nonzero_r32"

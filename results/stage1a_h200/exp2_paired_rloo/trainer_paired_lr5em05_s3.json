@@ -1,0 +1,201 @@
+{
+  "tag": "lr5em05_s3",
+  "lr": 5e-05,
+  "steps": 3,
+  "load_stats": {
+    "load_s": 21.82,
+    "start_layer": 16,
+    "num_trainable_layers": 24,
+    "num_lora_modules": 24,
+    "num_trainable_tensors": 48,
+    "num_trainable_params": 4128768,
+    "vram_after_load_gib": 38.96
+  },
+  "arms": {
+    "null_lr0": {
+      "lr": 0.0,
+      "steps": 3,
+      "use_vllm_h15": true,
+      "use_moe_replay": false,
+      "use_qsa_replay": false,
+      "train_wall_s": 32.985,
+      "export_wall_s": 1.534,
+      "param_delta_l2": 0.0,
+      "probe_u_train_l2": 0.0,
+      "probe_u_train_mean": 0.0,
+      "adapter_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/adapters_lr5em05_s3/null_lr0",
+      "fingerprint": "aa97d8abf8eccc40e72978749de6c591669401bcbb4e91551fabf9c0ae2dab48",
+      "export_stats": {
+        "fingerprint": "aa97d8abf8eccc40e72978749de6c591669401bcbb4e91551fabf9c0ae2dab48",
+        "n_modules": 24,
+        "mean_retained_energy_ratio": 1.0,
+        "mean_zeroed_element_fraction": 0.0
+      },
+      "step_stats": [
+        {
+          "step": 1,
+          "raw_grad_norm": 10.595856666564941,
+          "wall_s": 11.21
+        },
+        {
+          "step": 2,
+          "raw_grad_norm": 10.600459098815918,
+          "wall_s": 10.888
+        },
+        {
+          "step": 3,
+          "raw_grad_norm": 10.598416328430176,
+          "wall_s": 10.885
+        }
+      ]
+    },
+    "H": {
+      "lr": 5e-05,
+      "steps": 3,
+      "use_vllm_h15": true,
+      "use_moe_replay": false,
+      "use_qsa_replay": false,
+      "train_wall_s": 32.727,
+      "export_wall_s": 3.246,
+      "param_delta_l2": 0.23547425866127014,
+      "probe_u_train_l2": 3.9255459308624268,
+      "probe_u_train_mean": 0.0047963871620595455,
+      "adapter_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/adapters_lr5em05_s3/H",
+      "fingerprint": "2ed7d1151b3333cb7c6bdafda00b94a1e71278834c09753a1d3f81e9f208a658",
+      "export_stats": {
+        "fingerprint": "2ed7d1151b3333cb7c6bdafda00b94a1e71278834c09753a1d3f81e9f208a658",
+        "n_modules": 24,
+        "mean_retained_energy_ratio": 0.7847581053475521,
+        "mean_zeroed_element_fraction": 0.7681038354833921
+      },
+      "step_stats": [
+        {
+          "step": 1,
+          "raw_grad_norm": 10.599784851074219,
+          "wall_s": 10.95
+        },
+        {
+          "step": 2,
+          "raw_grad_norm": 10.656763076782227,
+          "wall_s": 10.87
+        },
+        {
+          "step": 3,
+          "raw_grad_norm": 12.58002758026123,
+          "wall_s": 10.906
+        }
+      ]
+    },
+    "M": {
+      "lr": 5e-05,
+      "steps": 3,
+      "use_vllm_h15": false,
+      "use_moe_replay": true,
+      "use_qsa_replay": false,
+      "train_wall_s": 33.511,
+      "export_wall_s": 2.886,
+      "param_delta_l2": 0.2425573468208313,
+      "probe_u_train_l2": 2.58396577835083,
+      "probe_u_train_mean": 0.00452042743563652,
+      "adapter_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/adapters_lr5em05_s3/M",
+      "fingerprint": "43a1e2e2ccaa926f889f3809ffc6128ca317e29ce73c939005b62ed85c0716c5",
+      "export_stats": {
+        "fingerprint": "43a1e2e2ccaa926f889f3809ffc6128ca317e29ce73c939005b62ed85c0716c5",
+        "n_modules": 24,
+        "mean_retained_energy_ratio": 0.7923404886453604,
+        "mean_zeroed_element_fraction": 0.7616855551799139
+      },
+      "step_stats": [
+        {
+          "step": 1,
+          "raw_grad_norm": 10.749194145202637,
+          "wall_s": 11.186
+        },
+        {
+          "step": 2,
+          "raw_grad_norm": 10.851790428161621,
+          "wall_s": 11.166
+        },
+        {
+          "step": 3,
+          "raw_grad_norm": 12.409337043762207,
+          "wall_s": 11.159
+        }
+      ]
+    },
+    "HM": {
+      "lr": 5e-05,
+      "steps": 3,
+      "use_vllm_h15": true,
+      "use_moe_replay": true,
+      "use_qsa_replay": false,
+      "train_wall_s": 33.501,
+      "export_wall_s": 1.749,
+      "param_delta_l2": 0.2420501410961151,
+      "probe_u_train_l2": 1.0193061828613281,
+      "probe_u_train_mean": 0.002912886207923293,
+      "adapter_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/adapters_lr5em05_s3/HM",
+      "fingerprint": "b7065f290ef900a24996e8383f005efe4f43d5a4e7f6a45fe10530f8673bf7d9",
+      "export_stats": {
+        "fingerprint": "b7065f290ef900a24996e8383f005efe4f43d5a4e7f6a45fe10530f8673bf7d9",
+        "n_modules": 24,
+        "mean_retained_energy_ratio": 0.7919052579671972,
+        "mean_zeroed_element_fraction": 0.7619455307722092
+      },
+      "step_stats": [
+        {
+          "step": 1,
+          "raw_grad_norm": 10.476908683776855,
+          "wall_s": 11.177
+        },
+        {
+          "step": 2,
+          "raw_grad_norm": 10.5814208984375,
+          "wall_s": 11.169
+        },
+        {
+          "step": 3,
+          "raw_grad_norm": 12.197537422180176,
+          "wall_s": 11.155
+        }
+      ]
+    },
+    "HMQ": {
+      "lr": 5e-05,
+      "steps": 3,
+      "use_vllm_h15": true,
+      "use_moe_replay": true,
+      "use_qsa_replay": true,
+      "train_wall_s": 32.38,
+      "export_wall_s": 1.773,
+      "param_delta_l2": 0.2422151416540146,
+      "probe_u_train_l2": 3.491436243057251,
+      "probe_u_train_mean": 0.0038387274835258722,
+      "adapter_dir": "/workspace/qwen4-flash-qsa/results/stage1a_h200/exp2_paired_rloo/adapters_lr5em05_s3/HMQ",
+      "fingerprint": "094ad0f056a865229a12d9c638a07150f47b15217a51950bb5c3ad8072736062",
+      "export_stats": {
+        "fingerprint": "094ad0f056a865229a12d9c638a07150f47b15217a51950bb5c3ad8072736062",
+        "n_modules": 24,
+        "mean_retained_energy_ratio": 0.7920140226616672,
+        "mean_zeroed_element_fraction": 0.7618091727296511
+      },
+      "step_stats": [
+        {
+          "step": 1,
+          "raw_grad_norm": 10.468299865722656,
+          "wall_s": 10.817
+        },
+        {
+          "step": 2,
+          "raw_grad_norm": 10.512784004211426,
+          "wall_s": 10.764
+        },
+        {
+          "step": 3,
+          "raw_grad_norm": 12.12704086303711,
+          "wall_s": 10.798
+        }
+      ]
+    }
+  }
+}
