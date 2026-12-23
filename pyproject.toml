@@ -69,7 +69,7 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["flash_qsa*", "engine*", "benchmarks*"]
+include = ["flash_qsa*", "engine*", "benchmarks*", "forensics*", "rlvr*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
