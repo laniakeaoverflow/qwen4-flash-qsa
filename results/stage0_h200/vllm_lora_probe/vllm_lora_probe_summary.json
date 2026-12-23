@@ -1,0 +1,74 @@
+{
+  "enable_lora": true,
+  "cases": {
+    "lora_enabled_inactive": {
+      "ok": true,
+      "score_wall_s": 0.955,
+      "vs_base_prefill": {
+        "n_tokens": 128,
+        "mean_signed_delta": -0.03947629393950791,
+        "mean_abs_delta": 0.11935017703255113,
+        "p95_abs_delta": 0.526047307252884,
+        "p99_abs_delta": 1.110143175125123,
+        "max_abs_delta": 1.7174391746520996,
+        "fp32_bit_mismatch_rate": 1.0,
+        "ratio_mean": 0.989128681637164,
+        "ratio_min": 0.1795252926858882,
+        "ratio_p05": 0.6042732460170467,
+        "ratio_p95": 1.3764109105669342,
+        "ratio_max": 1.691144714284689,
+        "tis_cap": 2.0,
+        "tis_clipped_fraction": 0.03125,
+        "ess_fraction": 0.9594269534331218,
+        "sampled_kl_k1": 0.03947629393950791,
+        "sampled_kl_k3": 0.02860497557667209
+      }
+    },
+    "lora_zero_delta": {
+      "ok": true,
+      "score_wall_s": 2.423,
+      "vs_base_prefill": {
+        "n_tokens": 128,
+        "mean_signed_delta": -0.027364120151149418,
+        "mean_abs_delta": 0.128522172191039,
+        "p95_abs_delta": 0.651506358385086,
+        "p99_abs_delta": 0.8537571048736573,
+        "max_abs_delta": 1.901228904724121,
+        "fp32_bit_mismatch_rate": 0.9921875,
+        "ratio_mean": 1.0053434434235586,
+        "ratio_min": 0.1493849265334167,
+        "ratio_p05": 0.5820217919691322,
+        "ratio_p95": 1.2937425194584475,
+        "ratio_max": 2.3021516482683135,
+        "tis_cap": 2.0,
+        "tis_clipped_fraction": 0.0390625,
+        "ess_fraction": 0.9440671130104825,
+        "sampled_kl_k1": 0.027364120151149418,
+        "sampled_kl_k3": 0.03270756357470806
+      }
+    },
+    "lora_controlled_nonzero": {
+      "ok": true,
+      "score_wall_s": 0.332,
+      "vs_base_prefill": {
+        "n_tokens": 128,
+        "mean_signed_delta": -0.010610789011538502,
+        "mean_abs_delta": 0.11235112642600426,
+        "p95_abs_delta": 0.46872961521148654,
+        "p99_abs_delta": 1.2086707305908233,
+        "max_abs_delta": 1.6672697067260742,
+        "fp32_bit_mismatch_rate": 1.0,
+        "ratio_mean": 1.0230426738973435,
+        "ratio_min": 0.1887617376189008,
+        "ratio_p05": 0.7014841327658702,
+        "ratio_p95": 1.3883081671387376,
+        "ratio_max": 4.075358041452756,
+        "tis_cap": 2.0,
+        "tis_clipped_fraction": 0.015625,
+        "ess_fraction": 0.908174481556008,
+        "sampled_kl_k1": 0.010610789011538502,
+        "sampled_kl_k3": 0.033653462908882
+      }
+    }
+  }
+}

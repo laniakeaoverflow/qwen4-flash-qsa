@@ -109,34 +109,80 @@ def test_moe_route_context_reverse_segment_span_replay_and_gate_recompute() -> N
     gen = torch.Generator().manual_seed(5)
     rollout_routes = torch.stack([torch.randperm(256, generator=gen)[:K] for _ in range(T - 1)], dim=0)
     natural_routes = torch.stack([torch.randperm(256, generator=gen)[:K] for _ in range(T)], dim=0)
-    natural_weights = torch.full((T, K), 1.0 / K, dtype=torch.float32)
+    hidden = torch.randn((T, 16), dtype=torch.float32, generator=gen, requires_grad=True)
+    gate = nn.Linear(16, 256, bias=False)
+    with torch.no_grad():
+        logits_all = gate(hidden)
+        probs_all = torch.softmax(logits_all.float(), dim=-1)
+        nat_w_raw = probs_all.gather(-1, natural_routes)
+        natural_weights = nat_w_raw / nat_w_raw.sum(dim=-1, keepdim=True)
 
     ctx = MoERouteContext(capture=True, replay_routes={16: rollout_routes})
-    # Forward order spans: [0:4], [4:8], [8:11] (note row 10 is trailing T-1 without rollout route)
+    # Fail-fast guard: replay_routes without replay_weights AND without router_logits/gate_mod MUST raise
+    ctx.set_span(16, 0, 4)
+    with pytest.raises(ValueError, match="never paired with mismatched native"):
+        ctx.step_layer(16, natural_routes[:4], natural_weights[:4])
+    ctx.clear_captures()
+
+    # Forward order spans: [0:4], [4:8], [8:11] (row 10 is trailing T-1 without rollout route)
     spans = [(0, 4), (4, 8), (8, 11)]
-    fwd_out = []
+    fwd_idx, fwd_w = [], []
     for s, e in spans:
         ctx.set_span(16, s, e)
-        idx, _ = ctx.step_layer(16, natural_routes[s:e], natural_weights[s:e])
-        fwd_out.append(idx)
-    fwd_all = torch.cat(fwd_out, dim=0)
-    assert torch.equal(fwd_all[: T - 1], rollout_routes)
-    assert torch.equal(fwd_all[T - 1], natural_routes[T - 1])
+        idx, w = ctx.step_layer(
+            16,
+            natural_routes[s:e],
+            natural_weights[s:e],
+            hidden_states=hidden[s:e],
+            gate_mod=gate,
+            norm_topk_prob=True,
+        )
+        fwd_idx.append(idx)
+        fwd_w.append(w)
+    fwd_all_idx = torch.cat(fwd_idx, dim=0)
+    fwd_all_w = torch.cat(fwd_w, dim=0)
+    assert torch.equal(fwd_all_idx[: T - 1], rollout_routes)
+    assert torch.equal(fwd_all_idx[T - 1], natural_routes[T - 1])
     # Captured routes record the trainer's pre-replay natural routing cleanly sorted by span start
     assert torch.equal(ctx.get_captured_routes()[16], natural_routes)
 
-    # Reverse-segment backward order (matching `gdn_layer_backward_segmented`!) must replay identical slices
+    # Verify recomputed weights match manual dense softmax gather+renorm on changed/disjoint sets!
+    expected_rep_w = recompute_replayed_gate_weights(gate(hidden[: T - 1]), rollout_routes, norm_topk_prob=True)
+    assert torch.allclose(fwd_all_w[: T - 1], expected_rep_w, atol=1e-6)
+    assert torch.allclose(fwd_all_w[T - 1], natural_weights[T - 1], atol=1e-6)
+    assert torch.allclose(fwd_all_w.sum(dim=-1), torch.ones(T), atol=1e-6)
+
+    # Identical set & permuted set invariance + gradient flow through recomputed router weights
+    perm = torch.tensor([7, 3, 1, 5, 0, 6, 2, 4], dtype=torch.int64)
+    ctx_id = MoERouteContext(capture=False, replay_routes={16: natural_routes})
+    ctx_perm = MoERouteContext(capture=False, replay_routes={16: natural_routes[:, perm]})
+    ctx_id.set_span(16, 0, T)
+    ctx_perm.set_span(16, 0, T)
+    _, w_id = ctx_id.step_layer(16, natural_routes, natural_weights, hidden_states=hidden, gate_mod=gate, norm_topk_prob=True)
+    _, w_perm = ctx_perm.step_layer(16, natural_routes, natural_weights, hidden_states=hidden, gate_mod=gate, norm_topk_prob=True)
+    assert torch.allclose(w_id, natural_weights, atol=1e-6)
+    assert torch.allclose(w_perm, natural_weights[:, perm], atol=1e-6)
+
+    # Reverse-segment backward order (matching `gdn_layer_backward_segmented`!) must replay identical
+    # slices and propagate exact gradients into both `hidden` and `gate.weight`.
     ctx.capture = False
+    bwd_loss = torch.zeros((), dtype=torch.float32)
     for s, e in reversed(spans):
         ctx.set_span(16, s, e)
-        idx_bwd, _ = ctx.step_layer(16, natural_routes[s:e], natural_weights[s:e])
-        assert torch.equal(idx_bwd, fwd_all[s:e])
-
-    # True MoE-R3 gate weight re-gathering sums to 1.0 on replayed experts
-    logits = torch.randn((4, 256), dtype=torch.float32)
-    rep_w = recompute_replayed_gate_weights(logits, rollout_routes[:4], norm_topk_prob=True)
-    assert rep_w.shape == (4, K)
-    assert torch.allclose(rep_w.sum(dim=-1), torch.ones(4), atol=1e-6)
+        idx_bwd, w_bwd = ctx.step_layer(
+            16,
+            natural_routes[s:e],
+            natural_weights[s:e],
+            hidden_states=hidden[s:e],
+            gate_mod=gate,
+            norm_topk_prob=True,
+        )
+        assert torch.equal(idx_bwd, fwd_all_idx[s:e])
+        assert torch.allclose(w_bwd, fwd_all_w[s:e], atol=1e-6)
+        bwd_loss = bwd_loss + (w_bwd * torch.arange(1, K + 1, dtype=torch.float32)).sum()
+    bwd_loss.backward()
+    assert hidden.grad is not None and float(hidden.grad[: T - 1].abs().sum().item()) > 0.0
+    assert gate.weight.grad is not None and float(gate.weight.grad.abs().sum().item()) > 0.0
 
 
 @pytest.mark.cpu

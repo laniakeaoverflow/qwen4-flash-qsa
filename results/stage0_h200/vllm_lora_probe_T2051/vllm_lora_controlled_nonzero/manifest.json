@@ -1,0 +1,68 @@
+{
+  "boundary_h15_provenance": null,
+  "metadata": {},
+  "moe_layers": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+  ],
+  "moe_top_k": 8,
+  "n_response_tokens": 128,
+  "num_experts": 256,
+  "policy": {
+    "adapter_hash": "diag_nonzero",
+    "engine_name": "vllm",
+    "engine_version": "0.1.dev26393+gf247de72b",
+    "model_repo": "Qwen/Qwen4-35B-A3B",
+    "model_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "policy_step": 0,
+    "quant_config": {
+      "lora_probe": "lora_controlled_nonzero",
+      "weights": "bfloat16"
+    },
+    "sampling_config": {}
+  },
+  "prompt_id": "wikitext_T2051",
+  "qsa_dtypes": {
+    "19": "torch.uint16",
+    "23": "torch.uint16",
+    "27": "torch.uint16",
+    "31": "torch.uint16",
+    "35": "torch.uint16",
+    "39": "torch.uint16"
+  },
+  "qsa_layers": [
+    19,
+    23,
+    27,
+    31,
+    35,
+    39
+  ],
+  "schema_version": "qwen4_trace_v1",
+  "seq_len": 2051,
+  "tensors_file": "tensors.pt",
+  "tensors_sha256": "765ecab7c29867487d9d79297ddc9dc81ef42f4d2379a56a6b58c4ec9debcfe6",
+  "trajectory_id": "vllm_lora_controlled_nonzero"
+}

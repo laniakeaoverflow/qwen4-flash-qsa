@@ -75,8 +75,8 @@ def build_independent_hf_h15(
         model.eval()
         lm = model.model.language_model
         patch_prefix_layers_for_extreme_context(lm, prefix_end_layer=QWEN4_SUFFIX_START)
-        h15_cpu, _ = run_prefix_text_sequence(
-            lm,
+        h15_cpu, cos_cpu, sin_cpu, _ = run_prefix_text_sequence(
+            model,
             token_ids.to("cuda"),
             prefix_end_layer=QWEN4_SUFFIX_START,
         )

@@ -81,10 +81,18 @@ class MergeFidelityStats:
     intended_delta_frob: float
     realized_delta_frob: float
     rounding_error_frob: float
-    retained_energy_ratio: float
+    retained_energy_ratio: float  # Note: Frobenius norm ratio ||ΔW_real||_F / ||ΔW_int||_F (kept for JSON compat)
     zeroed_element_fraction: float
     delta_cosine: float
     max_abs_rounding_error: float
+
+    @property
+    def retained_norm_ratio(self) -> float:
+        return self.retained_energy_ratio
+
+    @property
+    def relative_reconstruction_error(self) -> float:
+        return self.rounding_error_frob / self.intended_delta_frob if self.intended_delta_frob > 0.0 else 0.0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

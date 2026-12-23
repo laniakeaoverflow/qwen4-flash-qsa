@@ -1,0 +1,125 @@
+{
+  "model_class": "Qwen4ExpForConditionalGeneration",
+  "num_layers": 40,
+  "sample_layers": {
+    "L0": {
+      "layer_class": "Qwen4ExpDecoderLayer",
+      "children": {
+        "linear_attn": "QwenGatedDeltaNetAttention",
+        "mlp": "Qwen4ExpSparseMoeBlock",
+        "attn_hyper_connection": "GatedResidual",
+        "mlp_hyper_connection": "GatedResidual"
+      },
+      "qsa": {},
+      "mlp_children": {
+        "gate": "ReplicatedLinearWithLoRA",
+        "shared_expert_gate": "ReplicatedLinearWithLoRA",
+        "shared_expert": "Qwen3MoeMLP",
+        "experts": "FusedMoEWithLoRA"
+      }
+    },
+    "L3": {
+      "layer_class": "Qwen4ExpDecoderLayer",
+      "children": {
+        "self_attn": "Qwen4ExpQSAAttention",
+        "mlp": "Qwen4ExpSparseMoeBlock",
+        "attn_hyper_connection": "GatedResidual",
+        "mlp_hyper_connection": "GatedResidual"
+      },
+      "qsa": {
+        "attn_class": "Qwen4ExpQSAAttention",
+        "fuse_indexer_projection": false,
+        "attn_children": {
+          "qkv_proj": "MergedQKVParallelLinearWithLoRA",
+          "o_proj": "RowParallelLinearWithLoRA",
+          "rotary_emb": "MRotaryEmbedding",
+          "q_norm": "GemmaRMSNorm",
+          "k_norm": "GemmaRMSNorm",
+          "indexer": "QSAIndexer"
+        },
+        "indexer_class": "QSAIndexer"
+      },
+      "mlp_children": {
+        "gate": "ReplicatedLinearWithLoRA",
+        "shared_expert_gate": "ReplicatedLinearWithLoRA",
+        "shared_expert": "Qwen3MoeMLP",
+        "experts": "FusedMoEWithLoRA"
+      }
+    },
+    "L15": {
+      "layer_class": "Qwen4ExpDecoderLayer",
+      "children": {
+        "self_attn": "Qwen4ExpQSAAttention",
+        "mlp": "Qwen4ExpSparseMoeBlock",
+        "attn_hyper_connection": "GatedResidual",
+        "mlp_hyper_connection": "GatedResidual"
+      },
+      "qsa": {
+        "attn_class": "Qwen4ExpQSAAttention",
+        "fuse_indexer_projection": false,
+        "attn_children": {
+          "qkv_proj": "MergedQKVParallelLinearWithLoRA",
+          "o_proj": "RowParallelLinearWithLoRA",
+          "rotary_emb": "MRotaryEmbedding",
+          "q_norm": "GemmaRMSNorm",
+          "k_norm": "GemmaRMSNorm",
+          "indexer": "QSAIndexer"
+        },
+        "indexer_class": "QSAIndexer"
+      },
+      "mlp_children": {
+        "gate": "ReplicatedLinearWithLoRA",
+        "shared_expert_gate": "ReplicatedLinearWithLoRA",
+        "shared_expert": "Qwen3MoeMLP",
+        "experts": "FusedMoEWithLoRA"
+      }
+    },
+    "L16": {
+      "layer_class": "Qwen4ExpDecoderLayer",
+      "children": {
+        "linear_attn": "QwenGatedDeltaNetAttention",
+        "mlp": "Qwen4ExpSparseMoeBlock",
+        "attn_hyper_connection": "GatedResidual",
+        "mlp_hyper_connection": "GatedResidual"
+      },
+      "qsa": {},
+      "mlp_children": {
+        "gate": "ReplicatedLinearWithLoRA",
+        "shared_expert_gate": "ReplicatedLinearWithLoRA",
+        "shared_expert": "Qwen3MoeMLP",
+        "experts": "FusedMoEWithLoRA"
+      }
+    },
+    "L19": {
+      "layer_class": "Qwen4ExpDecoderLayer",
+      "children": {
+        "self_attn": "Qwen4ExpQSAAttention",
+        "mlp": "Qwen4ExpSparseMoeBlock",
+        "attn_hyper_connection": "GatedResidual",
+        "mlp_hyper_connection": "GatedResidual"
+      },
+      "qsa": {
+        "attn_class": "Qwen4ExpQSAAttention",
+        "fuse_indexer_projection": false,
+        "attn_children": {
+          "qkv_proj": "MergedQKVParallelLinearWithLoRA",
+          "o_proj": "RowParallelLinearWithLoRA",
+          "rotary_emb": "MRotaryEmbedding",
+          "q_norm": "GemmaRMSNorm",
+          "k_norm": "GemmaRMSNorm",
+          "indexer": "QSAIndexer"
+        },
+        "indexer_class": "QSAIndexer"
+      },
+      "mlp_children": {
+        "gate": "ReplicatedLinearWithLoRA",
+        "shared_expert_gate": "ReplicatedLinearWithLoRA",
+        "shared_expert": "Qwen3MoeMLP",
+        "experts": "FusedMoEWithLoRA"
+      }
+    }
+  },
+  "vllm_version": "0.1.dev26393+gf247de72b",
+  "init_wall_s": 73.63,
+  "enable_lora": true
+}

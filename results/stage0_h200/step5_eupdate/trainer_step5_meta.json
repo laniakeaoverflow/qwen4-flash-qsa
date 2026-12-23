@@ -1,0 +1,61 @@
+{
+  "steps": 5,
+  "lr": 0.0001,
+  "step_logs": [
+    {
+      "step": 1,
+      "grad_norm": 63.40491485595703,
+      "loss_2051": 2.231848,
+      "loss_4097": 1.239602,
+      "wall_s": 1.296
+    },
+    {
+      "step": 2,
+      "grad_norm": 63.52254104614258,
+      "loss_2051": 2.243256,
+      "loss_4097": 1.222823,
+      "wall_s": 1.025
+    },
+    {
+      "step": 3,
+      "grad_norm": 71.08700561523438,
+      "loss_2051": 2.185516,
+      "loss_4097": 1.164617,
+      "wall_s": 1.023
+    },
+    {
+      "step": 4,
+      "grad_norm": 85.83409118652344,
+      "loss_2051": 2.170898,
+      "loss_4097": 1.121982,
+      "wall_s": 0.991
+    },
+    {
+      "step": 5,
+      "grad_norm": 96.60437774658203,
+      "loss_2051": 2.120552,
+      "loss_4097": 1.081471,
+      "wall_s": 0.939
+    }
+  ],
+  "export_stats": {
+    "fingerprint": "f53073df4b86449ec27b820a45b3f89e89234072d212eeb7a2a95ffc93c3ab0b",
+    "n_modules": 24,
+    "mean_retained_energy_ratio": 0.9924382955590277,
+    "mean_zeroed_element_fraction": 0.4971593916416168
+  },
+  "overlay_stats": {
+    "n_patched_weights": 24,
+    "n_patched_shards": 3,
+    "patched_shards": [
+      "model-00031-of-00033.safetensors",
+      "model-00032-of-00033.safetensors",
+      "model-00033-of-00033.safetensors"
+    ],
+    "wall_s": 4.493,
+    "mean_retained_energy_ratio": 0.9924382955590277,
+    "mean_zeroed_element_fraction": 0.4971593916416168,
+    "min_retained_energy_ratio": 0.9190369050908742,
+    "max_zeroed_element_fraction": 0.6875025033950806
+  }
+}

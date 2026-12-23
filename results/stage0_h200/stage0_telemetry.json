@@ -1,0 +1,20 @@
+{
+  "vllm_bf16_4k_ok": true,
+  "vllm_bf16_16k_ok": true,
+  "dynamic_lora_verified": true,
+  "merged_bf16_verified": true,
+  "token_alignment_ok": true,
+  "qsa_route_contract_ok": true,
+  "h15_boundary_cosine": 0.9987232450148892,
+  "h15_recompute_fallback_verified": true,
+  "same_engine_repeat_max_abs_delta": 0.0,
+  "cross_engine_mean_abs_delta": 0.1218035060425875,
+  "cross_engine_max_abs_delta": 1.9166126251220703,
+  "qsa_changed_attn_mass_mean": 0.009736624486412807,
+  "moe_flip_rate": 0.05750905133837767,
+  "e_update_observed": 0.5221090338313338,
+  "cycle_wall_s": 164.2,
+  "h200_hourly_usd": 3.662,
+  "pilot_spent_usd": 6.43,
+  "notes": "Unpatched vLLM exhibited two kernel-level non-determinism cascades: (1) persistent_topk warp-race output order on sparse rows (visible>512, T>=2052; T4097 repeat max=1.81-2.17, T16384 max=2.56, ESS=0.527), fixed to bitwise 0.000000 by sorting sparse rows ascending; (2) lora_shrink_op SPLIT_K=8 relaxed atomic_add (T2051 active LoRA repeat max=0.565, K3 KL=0.0083), fixed to bitwise 0.000000 by use_lora_kernel_reduction=True. qsa_changed_attn_mass_mean field records mean QSA top-512 set-flip fraction (0.00974 at T4097 G0_Q0_M0_H0; full changed attention mass scheduled for Stage-1). h15 vLLM vs HF cosine=0.99870 (T2051) / 0.99872 (T4097); both vLLM h15 capture and HF prefix recompute fallback verified. Measured 16-rollout eager cycle=164.2s (4x 38.04s 4x512 rollout + 16x 0.47s suffix bwd + 4.49s 3-shard BF16 merge)."
+}

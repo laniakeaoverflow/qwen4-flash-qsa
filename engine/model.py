@@ -168,8 +168,19 @@ class MoERouteContext:
         layer_idx: int,
         top_k_index: torch.Tensor,
         top_k_weights: torch.Tensor,
+        *,
+        router_logits: torch.Tensor | None = None,
+        hidden_states: torch.Tensor | None = None,
+        gate_mod: nn.Module | None = None,
+        norm_topk_prob: bool = True,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        """Apply explicit span capture and optional replay override for `layer_idx`."""
+        """Apply explicit span capture and optional replay override for `layer_idx`.
+
+        When `layer_idx in self.replay_routes` and `layer_idx not in self.replay_weights`,
+        this ALWAYS recomputes differentiable router weights gathered at the replayed expert IDs
+        (from `router_logits` or `(hidden_states, gate_mod)`). It never pairs replayed expert IDs
+        with stale native top-K weights.
+        """
         M = int(top_k_index.shape[0])
         cur, end = self._active_spans.get(layer_idx, (0, M))
         if (end - cur) != M:
@@ -202,13 +213,32 @@ class MoERouteContext:
         if layer_idx in self.replay_weights:
             src_w = self.replay_weights[layer_idx]
             rep_w = src_w[cur:take_end].to(device=top_k_weights.device, dtype=top_k_weights.dtype)
-            if n_rep < M:
-                out_w = top_k_weights.clone()
-                out_w[:n_rep].copy_(rep_w)
-            else:
-                out_w = rep_w
         else:
-            out_w = top_k_weights
+            logits = router_logits
+            if logits is None:
+                if hidden_states is None or gate_mod is None or not hasattr(gate_mod, "weight"):
+                    raise ValueError(
+                        f"MoERouteContext replay on L{layer_idx} requires either explicit `replay_weights`, "
+                        "`router_logits`, or `(hidden_states, gate_mod)` so replayed expert IDs are never "
+                        "paired with mismatched native top-K weights."
+                    )
+                h_flat = hidden_states.reshape(-1, int(gate_mod.weight.shape[1]))
+                gate_w = gate_mod.weight.to(device=h_flat.device, dtype=h_flat.dtype)
+                gate_b = getattr(gate_mod, "bias", None)
+                if gate_b is not None:
+                    gate_b = gate_b.to(device=h_flat.device, dtype=h_flat.dtype)
+                logits = F.linear(h_flat, gate_w, gate_b)
+            rep_w = recompute_replayed_gate_weights(
+                logits[:n_rep],
+                rep_idx,
+                norm_topk_prob=norm_topk_prob,
+                out_dtype=top_k_weights.dtype,
+            )
+
+        if n_rep < M:
+            out_w = torch.cat([rep_w, top_k_weights[n_rep:]], dim=0)
+        else:
+            out_w = rep_w
 
         return out_idx, out_w
 
@@ -230,14 +260,15 @@ def recompute_replayed_gate_weights(
     replayed_expert_ids: torch.Tensor,  # [M, K] int64
     *,
     norm_topk_prob: bool = True,
+    out_dtype: torch.dtype | None = None,
 ) -> torch.Tensor:
-    """Gather exact softmax probabilities from `router_logits` at `replayed_expert_ids` (true MoE-R3)."""
+    """Gather exact differentiable softmax probabilities from `router_logits` at `replayed_expert_ids`."""
     probs = F.softmax(router_logits.float(), dim=-1)
     gathered = probs.gather(-1, replayed_expert_ids.to(device=probs.device, dtype=torch.int64))
     if norm_topk_prob:
         denom = gathered.sum(dim=-1, keepdim=True).clamp(min=1e-20)
         gathered = gathered / denom
-    return gathered.to(router_logits.dtype)
+    return gathered.to(out_dtype if out_dtype is not None else router_logits.dtype)
 
 
 def _rotate_half(x: torch.Tensor) -> torch.Tensor:
@@ -323,19 +354,31 @@ def patch_moe_grouped_mm(
     combine_mode: str = "bijection_fp32",
     route_ctx: MoERouteContext | None = None,
 ) -> None:
-    """Patch MoE expert blocks on selected layers to use atomic-free combine and optional route replay."""
+    """Patch MoE expert blocks on selected layers to use atomic-free combine and exact MoE-R3 replay."""
     for li in layer_indices:
-        exp = layers[li].mlp.experts
+        mlp = layers[li].mlp
+        exp = mlp.experts
+        gate_mod = getattr(mlp, "gate", None)
+        norm_topk_prob = bool(
+            getattr(gate_mod, "norm_topk_prob", getattr(mlp, "norm_topk_prob", True))
+        )
         if not hasattr(exp, "_orig_eager_forward"):
             exp._orig_eager_forward = exp.forward
         if enable:
-            def _make_fwd(m: nn.Module, layer_id: int):
+            def _make_fwd(m: nn.Module, layer_id: int, g_mod: nn.Module | None, norm_prob: bool):
                 def _fwd(h: torch.Tensor, idx: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
                     if route_ctx is not None:
-                        idx, w = route_ctx.step_layer(layer_id, idx, w)
+                        idx, w = route_ctx.step_layer(
+                            layer_id,
+                            idx,
+                            w,
+                            hidden_states=h,
+                            gate_mod=g_mod,
+                            norm_topk_prob=norm_prob,
+                        )
                     return grouped_mm_experts_forward(m, h, idx, w, combine_mode=combine_mode)
                 return _fwd
-            exp.forward = _make_fwd(exp, li)
+            exp.forward = _make_fwd(exp, li, gate_mod, norm_topk_prob)
         else:
             exp.forward = exp._orig_eager_forward
 

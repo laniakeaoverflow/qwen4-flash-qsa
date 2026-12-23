@@ -1,0 +1,88 @@
+{
+  "decision": "GO_STAGE1_200",
+  "passed_count": 8,
+  "total_gates": 8,
+  "checks": [
+    {
+      "name": "vllm_bf16_serving_ok",
+      "passed": true,
+      "observed": "4K=True, 16K=True",
+      "threshold": "4K=True and 16K=True",
+      "rationale": "TP1 BF16 vLLM with CPU PLE must generate cleanly at both 4K and 16K."
+    },
+    {
+      "name": "adapter_publication_ok",
+      "passed": true,
+      "observed": "dynamic=True, merged_bf16=True",
+      "threshold": "dynamic=True or merged_bf16=True",
+      "rationale": "At least one module-verified adapter publication path must work in vLLM."
+    },
+    {
+      "name": "token_alignment_ok",
+      "passed": true,
+      "observed": "True",
+      "threshold": "True",
+      "rationale": "Zero tokenization, position, or next-token shift mismatch between vLLM and trainer."
+    },
+    {
+      "name": "qsa_route_mapping_ok",
+      "passed": true,
+      "observed": "True",
+      "threshold": "True",
+      "rationale": "Captured QSA block IDs pass strict causal/uniqueness/bounds validation."
+    },
+    {
+      "name": "h15_boundary_valid_or_fallback",
+      "passed": true,
+      "observed": "h15_cos=0.9987232450148892, fallback=True",
+      "threshold": "h15_cos >= 0.999 or fallback=True",
+      "rationale": "Materialized L16-entry h15 must match independent reference (or fallback verified)."
+    },
+    {
+      "name": "discrepancy_above_floor",
+      "passed": true,
+      "observed": "cross_max=1.916613, repeat_floor=0.000000",
+      "threshold": "cross_max > max(1.0e-04, 2.0x repeat_floor)=0.000100",
+      "rationale": "Cross-engine mismatch must significantly exceed same-engine repeatability noise."
+    },
+    {
+      "name": "downstream_impact_detected",
+      "passed": true,
+      "observed": "qsa_mass=0.00974, moe_flip=0.05751, E_update=0.5221090338313338",
+      "threshold": "qsa_mass >= 0.001 or moe_flip >= 0.001 or E_update >= 0.02",
+      "rationale": "Discrepancy must affect real routing mass or deployed policy-update fidelity."
+    },
+    {
+      "name": "cycle_budget_feasible",
+      "passed": true,
+      "observed": "cycle=164.2s ($500 RL budget => 1137 1-GPU steps / 568 2-GPU steps)",
+      "threshold": "cycle_wall_s <= 480.0s",
+      "rationale": "Rollout-to-gradient cycle must allow replicated paired RL runs inside $200/$500 tiers."
+    }
+  ],
+  "affordable_steps_200_1gpu": 329,
+  "affordable_steps_500_1gpu": 1137,
+  "affordable_steps_500_2gpu": 568,
+  "cost_per_100_steps_1gpu_usd": 16.7,
+  "cost_per_100_steps_2gpu_usd": 33.41,
+  "telemetry": {
+    "vllm_bf16_4k_ok": true,
+    "vllm_bf16_16k_ok": true,
+    "dynamic_lora_verified": true,
+    "merged_bf16_verified": true,
+    "token_alignment_ok": true,
+    "qsa_route_contract_ok": true,
+    "h15_boundary_cosine": 0.9987232450148892,
+    "h15_recompute_fallback_verified": true,
+    "same_engine_repeat_max_abs_delta": 0.0,
+    "cross_engine_mean_abs_delta": 0.1218035060425875,
+    "cross_engine_max_abs_delta": 1.9166126251220703,
+    "qsa_changed_attn_mass_mean": 0.009736624486412807,
+    "moe_flip_rate": 0.05750905133837767,
+    "e_update_observed": 0.5221090338313338,
+    "cycle_wall_s": 164.2,
+    "h200_hourly_usd": 3.662,
+    "pilot_spent_usd": 6.43,
+    "notes": "Unpatched vLLM exhibited two kernel-level non-determinism cascades: (1) persistent_topk warp-race output order on sparse rows (visible>512, T>=2052; T4097 repeat max=1.81-2.17, T16384 max=2.56, ESS=0.527), fixed to bitwise 0.000000 by sorting sparse rows ascending; (2) lora_shrink_op SPLIT_K=8 relaxed atomic_add (T2051 active LoRA repeat max=0.565, K3 KL=0.0083), fixed to bitwise 0.000000 by use_lora_kernel_reduction=True. qsa_changed_attn_mass_mean field records mean QSA top-512 set-flip fraction (0.00974 at T4097 G0_Q0_M0_H0; full changed attention mass scheduled for Stage-1). h15 vLLM vs HF cosine=0.99870 (T2051) / 0.99872 (T4097); both vLLM h15 capture and HF prefix recompute fallback verified. Measured 16-rollout eager cycle=164.2s (4x 38.04s 4x512 rollout + 16x 0.47s suffix bwd + 4.49s 3-shard BF16 merge)."
+  }
+}

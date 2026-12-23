@@ -1,0 +1,76 @@
+{
+  "boundary_h15_provenance": null,
+  "metadata": {
+    "replay_config": {
+      "gdn_mode": "trainer_chunkwise",
+      "moe_route_replay": false,
+      "qsa_route_replay": true,
+      "use_rollout_h15": true
+    },
+    "wall_s": 0.3137
+  },
+  "moe_layers": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+  ],
+  "moe_top_k": 8,
+  "n_response_tokens": 128,
+  "num_experts": 256,
+  "policy": {
+    "adapter_hash": "base",
+    "engine_name": "trainer_r9",
+    "engine_version": "0.2.0-dev",
+    "model_repo": "Qwen/Qwen4-35B-A3B",
+    "model_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "policy_step": 0,
+    "quant_config": {
+      "replay": "G0_Q1_M0_H1",
+      "weights": "bfloat16"
+    },
+    "sampling_config": {}
+  },
+  "prompt_id": "wikitext_T4097",
+  "qsa_dtypes": {
+    "19": "torch.uint16",
+    "23": "torch.uint16",
+    "27": "torch.uint16",
+    "31": "torch.uint16",
+    "35": "torch.uint16",
+    "39": "torch.uint16"
+  },
+  "qsa_layers": [
+    19,
+    23,
+    27,
+    31,
+    35,
+    39
+  ],
+  "schema_version": "qwen4_trace_v1",
+  "seq_len": 4097,
+  "tensors_file": "tensors.pt",
+  "tensors_sha256": "206936c51c487354243b58c91d7cea6e26f5bfc38daf20dd9aa50ce29577fd9d",
+  "trajectory_id": "trainer_G0_Q1_M0_H1"
+}

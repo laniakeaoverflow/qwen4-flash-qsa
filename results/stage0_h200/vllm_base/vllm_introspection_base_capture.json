@@ -1,0 +1,125 @@
+{
+  "model_class": "Qwen4ExpForConditionalGeneration",
+  "num_layers": 40,
+  "sample_layers": {
+    "L0": {
+      "layer_class": "Qwen4ExpDecoderLayer",
+      "children": {
+        "linear_attn": "QwenGatedDeltaNetAttention",
+        "mlp": "Qwen4ExpSparseMoeBlock",
+        "attn_hyper_connection": "GatedResidual",
+        "mlp_hyper_connection": "GatedResidual"
+      },
+      "qsa": {},
+      "mlp_children": {
+        "gate": "GateLinear",
+        "shared_expert_gate": "ReplicatedLinear",
+        "shared_expert": "Qwen3MoeMLP",
+        "experts": "MoERunner"
+      }
+    },
+    "L3": {
+      "layer_class": "Qwen4ExpDecoderLayer",
+      "children": {
+        "self_attn": "Qwen4ExpQSAAttention",
+        "mlp": "Qwen4ExpSparseMoeBlock",
+        "attn_hyper_connection": "GatedResidual",
+        "mlp_hyper_connection": "GatedResidual"
+      },
+      "qsa": {
+        "attn_class": "Qwen4ExpQSAAttention",
+        "fuse_indexer_projection": true,
+        "attn_children": {
+          "qkv_proj": "Qwen4ExpQSAQKVIndexerLinear",
+          "o_proj": "RowParallelLinear",
+          "rotary_emb": "MRotaryEmbedding",
+          "q_norm": "GemmaRMSNorm",
+          "k_norm": "GemmaRMSNorm",
+          "indexer": "QSAIndexer"
+        },
+        "indexer_class": "QSAIndexer"
+      },
+      "mlp_children": {
+        "gate": "GateLinear",
+        "shared_expert_gate": "ReplicatedLinear",
+        "shared_expert": "Qwen3MoeMLP",
+        "experts": "MoERunner"
+      }
+    },
+    "L15": {
+      "layer_class": "Qwen4ExpDecoderLayer",
+      "children": {
+        "self_attn": "Qwen4ExpQSAAttention",
+        "mlp": "Qwen4ExpSparseMoeBlock",
+        "attn_hyper_connection": "GatedResidual",
+        "mlp_hyper_connection": "GatedResidual"
+      },
+      "qsa": {
+        "attn_class": "Qwen4ExpQSAAttention",
+        "fuse_indexer_projection": true,
+        "attn_children": {
+          "qkv_proj": "Qwen4ExpQSAQKVIndexerLinear",
+          "o_proj": "RowParallelLinear",
+          "rotary_emb": "MRotaryEmbedding",
+          "q_norm": "GemmaRMSNorm",
+          "k_norm": "GemmaRMSNorm",
+          "indexer": "QSAIndexer"
+        },
+        "indexer_class": "QSAIndexer"
+      },
+      "mlp_children": {
+        "gate": "GateLinear",
+        "shared_expert_gate": "ReplicatedLinear",
+        "shared_expert": "Qwen3MoeMLP",
+        "experts": "MoERunner"
+      }
+    },
+    "L16": {
+      "layer_class": "Qwen4ExpDecoderLayer",
+      "children": {
+        "linear_attn": "QwenGatedDeltaNetAttention",
+        "mlp": "Qwen4ExpSparseMoeBlock",
+        "attn_hyper_connection": "GatedResidual",
+        "mlp_hyper_connection": "GatedResidual"
+      },
+      "qsa": {},
+      "mlp_children": {
+        "gate": "GateLinear",
+        "shared_expert_gate": "ReplicatedLinear",
+        "shared_expert": "Qwen3MoeMLP",
+        "experts": "MoERunner"
+      }
+    },
+    "L19": {
+      "layer_class": "Qwen4ExpDecoderLayer",
+      "children": {
+        "self_attn": "Qwen4ExpQSAAttention",
+        "mlp": "Qwen4ExpSparseMoeBlock",
+        "attn_hyper_connection": "GatedResidual",
+        "mlp_hyper_connection": "GatedResidual"
+      },
+      "qsa": {
+        "attn_class": "Qwen4ExpQSAAttention",
+        "fuse_indexer_projection": true,
+        "attn_children": {
+          "qkv_proj": "Qwen4ExpQSAQKVIndexerLinear",
+          "o_proj": "RowParallelLinear",
+          "rotary_emb": "MRotaryEmbedding",
+          "q_norm": "GemmaRMSNorm",
+          "k_norm": "GemmaRMSNorm",
+          "indexer": "QSAIndexer"
+        },
+        "indexer_class": "QSAIndexer"
+      },
+      "mlp_children": {
+        "gate": "GateLinear",
+        "shared_expert_gate": "ReplicatedLinear",
+        "shared_expert": "Qwen3MoeMLP",
+        "experts": "MoERunner"
+      }
+    }
+  },
+  "vllm_version": "0.1.dev26393+gf247de72b",
+  "init_wall_s": 78.92,
+  "enable_lora": false
+}

@@ -179,42 +179,46 @@ class AdaptiveQwen4VLLMRecorder:
         return None
 
     def attach(self) -> AdaptiveQwen4VLLMRecorder:
-        # 1. Hook L16 entry (post-pending-residual combine)
+        # 1. Hook L16 entry with `with_kwargs=True` (vLLM calls decoder layers with keyword args!)
+        # Materialize pending L15 residual via vLLM's own `attn_hyper_connection.combine(...)`.
         l16 = self.layers[self.suffix_start]
-        hc_mod = None
-        hc_name = None
-        for attr in ("attn_hyper_connection", "input_hyper_connection", "hc_attn", "hyper_connection"):
-            if hasattr(l16, attr) and isinstance(getattr(l16, attr), nn.Module):
-                hc_mod = getattr(l16, attr)
-                hc_name = attr
-                break
-        if hc_mod is None:
-            for n, c in l16.named_children():
-                if "hyper" in n.lower() or "hc" in n.lower():
-                    hc_mod = c
-                    hc_name = n
-                    break
+        hc_mod = getattr(l16, "attn_hyper_connection", None)
+        self.h15_raw_uncombined_chunks: list[torch.Tensor] = []
 
-        def _l16_pre(_m: nn.Module, inputs: tuple[Any, ...], kwargs: dict[str, Any] | None = None) -> None:
-            if len(self.l16_raw_input_meta) < 3:
-                shapes = [tuple(x.shape) if isinstance(x, torch.Tensor) else type(x).__name__ for x in inputs]
-                self.l16_raw_input_meta.append({"input_types_shapes": shapes})
+        if hc_mod is not None and hasattr(hc_mod, "combine"):
+            self.hook_notes["h15_hook"] = f"layers[{self.suffix_start}].pre_hook(with_kwargs=True) -> attn_hyper_connection.combine"
 
-        self._handles.append(l16.register_forward_pre_hook(_l16_pre))
+            def _l16_pre(_m: nn.Module, inputs: tuple[Any, ...], kwargs: dict[str, Any]) -> None:
+                if len(self.l16_raw_input_meta) < 3:
+                    pos_shapes = [tuple(x.shape) if isinstance(x, torch.Tensor) else type(x).__name__ for x in inputs]
+                    kw_shapes = {
+                        k: (tuple(v.shape) if isinstance(v, torch.Tensor) else type(v).__name__)
+                        for k, v in kwargs.items()
+                    }
+                    self.l16_raw_input_meta.append({"pos": pos_shapes, "kw": kw_shapes})
 
-        if hc_mod is not None:
-            self.hook_notes["h15_hook"] = f"layers[{self.suffix_start}].{hc_name}"
-
-            def _hc_hook(_m: nn.Module, _inp: tuple[Any, ...], out: Any) -> None:
-                t4 = self._find_4stream_tensor(out)
+                h_in = inputs[0] if len(inputs) >= 1 else kwargs.get("hidden_states")
+                prev_out = inputs[1] if len(inputs) >= 2 else kwargs.get("prev_block_output")
+                prev_inj = inputs[2] if len(inputs) >= 3 else kwargs.get("prev_injection")
+                if h_in is None:
+                    return
+                if prev_out is not None and prev_inj is not None:
+                    with torch.no_grad():
+                        h_mat = hc_mod.combine(h_in, prev_out, prev_inj)
+                    t4 = self._find_4stream_tensor(h_mat)
+                    t4_raw = self._find_4stream_tensor(h_in)
+                    if t4_raw is not None:
+                        self.h15_raw_uncombined_chunks.append(t4_raw)
+                else:
+                    t4 = self._find_4stream_tensor(h_in)
                 if t4 is not None:
                     self.h15_chunks.append(t4)
 
-            self._handles.append(hc_mod.register_forward_hook(_hc_hook))
+            self._handles.append(l16.register_forward_pre_hook(_l16_pre, with_kwargs=True))
         else:
             self.hook_notes["h15_hook"] = "NOT_FOUND_AUTOMATICALLY"
 
-        # 2. Hook QSA indexers on suffix QSA layers
+        # 2. Hook QSA indexers on suffix QSA layers (`QSAIndexer.forward` returns `(out_int32, main_outputs)`)
         qsa_hooked = []
         for li in QWEN4_SUFFIX_QSA_LAYERS:
             attn = getattr(self.layers[li], "self_attn", None)
@@ -233,29 +237,41 @@ class AdaptiveQwen4VLLMRecorder:
                 self._handles.append(indexer.register_forward_hook(_make_qsa_hook(li)))
         self.hook_notes["qsa_hooked_layers"] = qsa_hooked
 
-        # 3. Hook MoE gate/router on suffix layers L16..L39
+        # 3. Hook MoE router (`experts.router.select_experts`) on suffix layers L16..L39
         moe_hooked = []
+        self._wrapped_selects: list[tuple[Any, str, Any]] = []
         for li in range(self.suffix_start, len(self.layers)):
             mlp = getattr(self.layers[li], "mlp", None)
             experts = getattr(mlp, "experts", None) if mlp is not None else None
-            if experts is not None and isinstance(experts, nn.Module):
+            if experts is None:
+                continue
+            router = getattr(experts, "router", None)
+            target_obj = router if (router is not None and hasattr(router, "select_experts")) else (
+                experts if hasattr(experts, "select_experts") else None
+            )
+            if target_obj is not None:
                 moe_hooked.append(li)
+                orig_sel = target_obj.select_experts
 
-                def _make_moe_pre(layer_id: int):
-                    def _mp(_m: nn.Module, inp: tuple[Any, ...]) -> None:
-                        # Look for a [M, 8] integer tensor passed into experts.forward(...)
-                        t_exp = self._find_int_2d_tensor(inp, min_cols=QWEN4_MOE_TOP_K, max_cols=QWEN4_MOE_TOP_K)
+                def _make_sel_wrap(layer_id: int, fn: Any):
+                    def _wrapped(*a: Any, **kw: Any) -> Any:
+                        res = fn(*a, **kw)
+                        # MoERunner calls `topk_weights, topk_ids = self.router.select_experts(...)`
+                        t_exp = self._find_int_2d_tensor(res, min_cols=QWEN4_MOE_TOP_K, max_cols=QWEN4_MOE_TOP_K)
                         if t_exp is not None:
                             self.moe_chunks[layer_id].append(t_exp.to(torch.int64))
+                        return res
 
-                    return _mp
+                    return _wrapped
 
-                self._handles.append(experts.register_forward_pre_hook(_make_moe_pre(li)))
+                target_obj.select_experts = _make_sel_wrap(li, orig_sel)
+                self._wrapped_selects.append((target_obj, "select_experts", orig_sel))
         self.hook_notes["moe_hooked_layers"] = moe_hooked
         return self
 
     def clear(self) -> None:
         self.h15_chunks.clear()
+        self.h15_raw_uncombined_chunks.clear()
         self.l16_raw_input_meta.clear()
         for lst in self.qsa_chunks.values():
             lst.clear()
@@ -266,6 +282,9 @@ class AdaptiveQwen4VLLMRecorder:
         for h in self._handles:
             h.remove()
         self._handles.clear()
+        for obj, attr, orig in getattr(self, "_wrapped_selects", []):
+            setattr(obj, attr, orig)
+        self._wrapped_selects = []
 
     def export_captured(
         self,
@@ -432,8 +451,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--revision", default="c93e56b88723044caa5fb44d752795e41f7a0cc8")
     parser.add_argument("--fixtures-dir", required=True)
     parser.add_argument("--out-dir", required=True)
-    parser.add_argument("--mode", choices=("base_capture", "lora_probe", "score_adapter"), required=True)
+    parser.add_argument("--mode", choices=("base_capture", "lora_probe", "lora_probe_all", "score_adapter"), required=True)
     parser.add_argument("--adapter-dir", default=None)
+    parser.add_argument("--diag-loras-root", default=None)
     parser.add_argument("--adapter-hash", default="base")
     parser.add_argument("--policy-step", type=int, default=0)
     parser.add_argument("--enable-lora", action="store_true")
@@ -505,17 +525,52 @@ def main(argv: list[str] | None = None) -> None:
                 resp_mask = torch.zeros(T_full, dtype=torch.bool)
                 resp_mask[len(prompt_ids) :] = True
 
-                # Score identical full sequence twice to capture clean prefill routes + repeatability floor!
+                # Score identical full sequence twice to capture clean prefill routes + repeatability root cause!
                 recorder.clear()
                 lp_prefill_1, sc1_s, _ = _score_fixed_sequence(llm, full_ids)
                 boundary, qsa_r, moe_r, cap_diag = recorder.export_captured(
                     seq_len=T_full, model_revision=args.revision, adapter_hash="base"
                 )
+                raw_h15_sample = (
+                    torch.cat(recorder.h15_raw_uncombined_chunks, dim=0).contiguous()
+                    if recorder.h15_raw_uncombined_chunks
+                    else None
+                )
                 recorder.clear()
                 lp_prefill_2, sc2_s, _ = _score_fixed_sequence(llm, full_ids)
+                boundary_2, qsa_r2, moe_r2, _ = recorder.export_captured(
+                    seq_len=T_full, model_revision=args.revision, adapter_hash="base"
+                )
+
+                from forensics.metrics import (
+                    compute_moe_routing_metrics,
+                    compute_qsa_routing_metrics,
+                    compute_vector_discrepancy,
+                )
 
                 repeat_metrics = compute_logprob_discrepancy(lp_prefill_1, lp_prefill_2, mask=resp_mask)
                 gen_vs_prefill = compute_logprob_discrepancy(lp_prefill_1, gen_lp, mask=resp_mask)
+
+                repeat_root_cause: dict[str, Any] = {}
+                if boundary is not None and boundary_2 is not None:
+                    repeat_root_cause["h15_repeat"] = compute_vector_discrepancy(
+                        boundary.as_four_stream(), boundary_2.as_four_stream()
+                    ).to_dict()
+                if boundary is not None and raw_h15_sample is not None and raw_h15_sample.shape == boundary.as_four_stream().shape:
+                    repeat_root_cause["h15_combined_vs_raw_uncombined"] = compute_vector_discrepancy(
+                        boundary.as_four_stream(), raw_h15_sample
+                    ).to_dict()
+                if qsa_r and qsa_r2:
+                    repeat_root_cause["qsa_repeat_L19"] = compute_qsa_routing_metrics(
+                        qsa_r[19], qsa_r2[19]
+                    ).to_dict()
+                if moe_r and moe_r2:
+                    repeat_root_cause["moe_repeat_L16"] = compute_moe_routing_metrics(
+                        moe_r[16].to(torch.int64), moe_r2[16].to(torch.int64)
+                    ).to_dict()
+                    repeat_root_cause["moe_repeat_L39"] = compute_moe_routing_metrics(
+                        moe_r[39].to(torch.int64), moe_r2[39].to(torch.int64)
+                    ).to_dict()
 
                 policy = PolicyIdentity(
                     model_repo="Qwen/Qwen4-35B-A3B",
@@ -543,22 +598,92 @@ def main(argv: list[str] | None = None) -> None:
                         "prefill_score_s": round(sc1_s, 3),
                         "repeat_floor": repeat_metrics.to_dict(),
                         "gen_vs_prefill": gen_vs_prefill.to_dict(),
+                        "repeat_root_cause": repeat_root_cause,
                         "capture_diag": cap_diag,
                     },
                 )
                 save_trajectory(traj, out_dir / f"vllm_base_T{length}")
+                # Also save prefill_1 logprobs trace separately so trainer prefill vs vllm prefill is exact!
+                traj_prefill = CrossEngineTrajectory(
+                    trajectory_id=f"vllm_prefill_T{length}",
+                    prompt_id=f"wikitext_T{length}",
+                    policy=policy,
+                    token_ids=torch.tensor(full_ids, dtype=torch.int64),
+                    positions=torch.arange(T_full, dtype=torch.int64),
+                    response_mask=resp_mask,
+                    behavior_logprobs=lp_prefill_1,
+                    qsa_routes=qsa_r,
+                    moe_routes=moe_r,
+                    boundary_h15=boundary,
+                    metadata={"prefill_score_s": round(sc1_s, 3), "repeat_root_cause": repeat_root_cause},
+                )
+                save_trajectory(traj_prefill, out_dir / f"vllm_prefill_T{length}")
                 summary["runs"][f"T{length}"] = {
                     "T_full": T_full,
                     "gen_wall_s": round(gen_s, 3),
                     "prefill_score_s": round(sc1_s, 3),
                     "repeat_floor": repeat_metrics.to_dict(),
                     "gen_vs_prefill": gen_vs_prefill.to_dict(),
+                    "repeat_root_cause": repeat_root_cause,
                     "has_h15": boundary is not None,
                     "n_qsa_layers_captured": len(qsa_r or {}),
                     "n_moe_layers_captured": len(moe_r or {}),
                 }
             (out_dir / "vllm_base_capture_summary.json").write_text(
                 json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+            )
+
+        elif args.mode == "lora_probe_all":
+            from forensics.trajectory import load_trajectory
+
+            assert args.trace_dir_to_rescore is not None and args.diag_loras_root is not None
+            ref_traj = load_trajectory(args.trace_dir_to_rescore)
+            full_ids = [int(x) for x in ref_traj.token_ids.tolist()]
+            root = Path(args.diag_loras_root)
+            probe_cases = [
+                ("lora_enabled_inactive", None, "base"),
+                ("lora_zero_delta", root / "qsa_suffix_zero_r32", "diag_zero"),
+                ("lora_controlled_nonzero", root / "qsa_suffix_controlled_nonzero_r32", "diag_nonzero"),
+            ]
+            probe_summary: dict[str, Any] = {"enable_lora": bool(args.enable_lora), "cases": {}}
+            for idx_c, (cname, adir, ahash) in enumerate(probe_cases, start=1):
+                try:
+                    lreq = LoRARequest(cname, idx_c, str(adir.resolve())) if adir is not None else None
+                    recorder.clear()
+                    lp_s, sc_s, _ = _score_fixed_sequence(llm, full_ids, lora_request=lreq)
+                    _, qsa_r, moe_r, cap_diag = recorder.export_captured(
+                        seq_len=len(full_ids), model_revision=args.revision, adapter_hash=ahash
+                    )
+                    vs_ref = compute_logprob_discrepancy(lp_s, ref_traj.behavior_logprobs, mask=ref_traj.response_mask)
+                    probe_summary["cases"][cname] = {
+                        "ok": True,
+                        "score_wall_s": round(sc_s, 3),
+                        "vs_base_prefill": vs_ref.to_dict(),
+                    }
+                    p_traj = CrossEngineTrajectory(
+                        trajectory_id=f"vllm_{cname}",
+                        prompt_id=ref_traj.prompt_id,
+                        policy=PolicyIdentity(
+                            model_repo="Qwen/Qwen4-35B-A3B",
+                            model_revision=args.revision,
+                            adapter_hash=ahash,
+                            engine_name="vllm",
+                            engine_version=vllm_ver,
+                            policy_step=0,
+                            quant_config={"weights": "bfloat16", "lora_probe": cname},
+                        ),
+                        token_ids=ref_traj.token_ids.clone(),
+                        positions=ref_traj.positions.clone(),
+                        response_mask=ref_traj.response_mask.clone(),
+                        behavior_logprobs=lp_s,
+                        qsa_routes=qsa_r,
+                        moe_routes=moe_r,
+                    )
+                    save_trajectory(p_traj, out_dir / f"vllm_{cname}")
+                except Exception as exc:
+                    probe_summary["cases"][cname] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+            (out_dir / "vllm_lora_probe_summary.json").write_text(
+                json.dumps(probe_summary, indent=2) + "\n", encoding="utf-8"
             )
 
         elif args.mode in ("lora_probe", "score_adapter"):

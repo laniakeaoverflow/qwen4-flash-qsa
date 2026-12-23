@@ -1,0 +1,18 @@
+{
+  "hf_h15_shape": [
+    1,
+    4097,
+    8192
+  ],
+  "vllm_vs_hf": {
+    "n_elements": 33562624,
+    "ref_norm": 868.2137151478414,
+    "cand_norm": 868.4154598504333,
+    "abs_diff_l2": 43.87836775695789,
+    "rel_l2": 0.05053867151762989,
+    "max_abs_diff": 2.5625,
+    "cosine_similarity": 0.9987232450148892,
+    "sign_agreement_rate": 0.9804152821935104
+  },
+  "passed": false
+}

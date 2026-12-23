@@ -1,0 +1,29 @@
+{
+  "boundary_h15_provenance": null,
+  "metadata": {},
+  "moe_layers": [],
+  "moe_top_k": 8,
+  "n_response_tokens": 128,
+  "num_experts": 256,
+  "policy": {
+    "adapter_hash": "1ee397301ca0a3539166be0119219233acfda75c2a3c9160a6739aa281b8c8d7",
+    "engine_name": "trainer_r9",
+    "engine_version": "0.2.0-dev",
+    "model_repo": "Qwen/Qwen4-35B-A3B",
+    "model_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "policy_step": 1,
+    "quant_config": {
+      "lora_mode": "unmerged_fp32_master",
+      "weights": "bfloat16"
+    },
+    "sampling_config": {}
+  },
+  "prompt_id": "wikitext_T2051",
+  "qsa_dtypes": {},
+  "qsa_layers": [],
+  "schema_version": "qwen4_trace_v1",
+  "seq_len": 2051,
+  "tensors_file": "tensors.pt",
+  "tensors_sha256": "145862b8dee9fd711866aca8ed6a6861036a3d220b20e7b96da15e216c323ef9",
+  "trajectory_id": "trainer_after_step1"
+}
