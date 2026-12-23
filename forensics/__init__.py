@@ -46,6 +46,14 @@ from .replay import (
     qsa_layer_uses_sparse_routing,
     validate_boundary_h15,
 )
+from .stage0_gate import (
+    GateCheck,
+    Stage0GateReport,
+    Stage0Telemetry,
+    compute_affordable_steps,
+    evaluate_stage0_gates,
+    format_stage0_report_md,
+)
 from .trajectory import (
     SCHEMA_VERSION,
     CrossEngineTrajectory,
@@ -53,6 +61,17 @@ from .trajectory import (
     assert_trajectories_aligned,
     load_trajectory,
     save_trajectory,
+)
+from .vllm_probe import (
+    LORA_PROBE_MODES,
+    LoRAProbeMode,
+    LoRAProbeSpec,
+    VLLML16BoundaryCapture,
+    VLLMQSARouteCapture,
+    align_vllm_routed_experts,
+    build_vllm_stage0_command,
+    get_five_level_lora_probe_specs,
+    validate_h15_against_reference,
 )
 
 __all__ = [
@@ -101,4 +120,19 @@ __all__ = [
     "build_diagnostic_lora_weights",
     "merge_lora_into_bf16_base",
     "compute_adapter_fingerprint",
+    "LORA_PROBE_MODES",
+    "LoRAProbeMode",
+    "LoRAProbeSpec",
+    "get_five_level_lora_probe_specs",
+    "build_vllm_stage0_command",
+    "VLLML16BoundaryCapture",
+    "VLLMQSARouteCapture",
+    "validate_h15_against_reference",
+    "align_vllm_routed_experts",
+    "Stage0Telemetry",
+    "GateCheck",
+    "Stage0GateReport",
+    "compute_affordable_steps",
+    "evaluate_stage0_gates",
+    "format_stage0_report_md",
 ]

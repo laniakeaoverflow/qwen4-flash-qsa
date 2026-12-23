@@ -19,9 +19,32 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from flash_qsa import triton_flash_qsa_autograd, triton_flash_qsa_fwd
-from .loss import chunked_cross_entropy_and_dh
-from .model import apply_rope_single
+from .loss import chunked_cross_entropy_and_dh, chunked_next_token_logprobs
+from .model import MoERouteContext, apply_rope_single
 from .offload import PreAllocatedPinnedPool, StreamTransferTimer, select_stored_layers_from_modules
+
+
+def _align_replay_topg_to_seq_len(
+    replay_topg: torch.Tensor,
+    seq_len: int,
+    device: torch.device,
+) -> torch.Tensor:
+    """Align a captured rollout `topg` (`[T - 1, K]` or `[T, K]`) to sequence length `T`.
+
+    When serving captured `T - 1` rows (omitting the final sampled token `T - 1` which is never
+    supervised in next-token prediction and cannot causally influence `0..T-2`), row `T - 1` is
+    filled with `-1` padding so forward tensor shapes stay exact without leaking or shifting rows.
+    """
+    t_r, k = int(replay_topg.shape[0]), int(replay_topg.shape[1])
+    if t_r == seq_len:
+        return replay_topg.to(device=device, dtype=torch.int32).contiguous()
+    if t_r == seq_len - 1:
+        out = torch.full((seq_len, k), -1, device=device, dtype=torch.int32)
+        out[:t_r].copy_(replay_topg.to(device=device, dtype=torch.int32))
+        return out
+    raise ValueError(
+        f"Replay topg length {t_r} incompatible with seq_len={seq_len} (expected {seq_len - 1} or {seq_len})"
+    )
 
 
 @torch.no_grad()
@@ -152,6 +175,8 @@ def gdn_layer_forward_segmented(
     *,
     seg_size: int = 32768,
     delta_fn: Any,
+    layer_idx: int | None = None,
+    moe_route_ctx: MoERouteContext | None = None,
 ) -> tuple[torch.Tensor, dict[str, Any]]:
     bsz, T, _ = h_in.shape
     gdn = layer.linear_attn
@@ -167,6 +192,8 @@ def gdn_layer_forward_segmented(
         spans.append((s, e))
         S_saved.append(S.detach().clone())
         tail_saved.append(t_tail.detach().clone())
+        if moe_route_ctx is not None and layer_idx is not None:
+            moe_route_ctx.set_span(layer_idx, s, e)
         out_seg, S, t_tail = gdn_layer_step(layer, h_in[:, s:e, :], S, t_tail, s > 0, delta_fn)
         h_out[:, s:e, :].copy_(out_seg)
     return h_out, {"spans": spans, "S_saved": S_saved, "tail_saved": tail_saved}
@@ -179,6 +206,8 @@ def gdn_layer_backward_segmented(
     saved: dict[str, Any],
     *,
     delta_fn: Any,
+    layer_idx: int | None = None,
+    moe_route_ctx: MoERouteContext | None = None,
 ) -> None:
     spans = saved["spans"]
     S_saved = saved["S_saved"]
@@ -187,6 +216,8 @@ def gdn_layer_backward_segmented(
     dtail = None
     for i in reversed(range(len(spans))):
         s, e = spans[i]
+        if moe_route_ctx is not None and layer_idx is not None:
+            moe_route_ctx.set_span(layer_idx, s, e)
         x = h_in[:, s:e, :].detach().requires_grad_(True)
         S0 = S_saved[i].detach().requires_grad_(True)
         t0 = tail_saved[i].detach().requires_grad_(True)
@@ -214,6 +245,8 @@ def qsa_layer_forward_segmented(
     indexer_tf32: bool = False,
     check_lse_finite: bool = False,
     cached_topg: torch.Tensor | None = None,
+    layer_idx: int | None = None,
+    moe_route_ctx: MoERouteContext | None = None,
 ) -> tuple[torch.Tensor, dict[str, Any]]:
     _, T, _ = h_in.shape
     attn = layer.self_attn
@@ -246,6 +279,8 @@ def qsa_layer_forward_segmented(
 
     h_out = torch.empty_like(h_in)
     if use_causal:
+        if moe_route_ctx is not None and layer_idx is not None:
+            moe_route_ctx.set_span(layer_idx, 0, T)
         x_c, hyper_in, inj_w = layer.attn_hyper_connection(h_in)
         qg = attn.q_proj(x_c).view(1, T, -1, hd * 2)
         q, g = torch.chunk(qg, 2, dim=-1)
@@ -263,6 +298,8 @@ def qsa_layer_forward_segmented(
     else:
         for s in range(0, T, seg_size):
             e = min(s + seg_size, T)
+            if moe_route_ctx is not None and layer_idx is not None:
+                moe_route_ctx.set_span(layer_idx, s, e)
             x_c, hyper_in, inj_w = layer.attn_hyper_connection(h_in[:, s:e, :])
             qg = attn.q_proj(x_c).view(1, e - s, -1, hd * 2)
             q, g = torch.chunk(qg, 2, dim=-1)
@@ -291,6 +328,8 @@ def qsa_layer_backward_segmented(
     *,
     seg_size: int = 32768,
     check_lse_finite: bool = False,
+    layer_idx: int | None = None,
+    moe_route_ctx: MoERouteContext | None = None,
 ) -> None:
     _, T, _ = h_in.shape
     attn = layer.self_attn
@@ -300,6 +339,8 @@ def qsa_layer_backward_segmented(
     use_causal = saved["use_causal"]
 
     if use_causal:
+        if moe_route_ctx is not None and layer_idx is not None:
+            moe_route_ctx.set_span(layer_idx, 0, T)
         x = h_in.detach().requires_grad_(True)
         with torch.enable_grad():
             x_c, hyper_in, inj_w = layer.attn_hyper_connection(x)
@@ -343,6 +384,8 @@ def qsa_layer_backward_segmented(
 
     for s in range(0, T, seg_size):
         e = min(s + seg_size, T)
+        if moe_route_ctx is not None and layer_idx is not None:
+            moe_route_ctx.set_span(layer_idx, s, e)
         x = h_in[:, s:e, :].detach().requires_grad_(True)
         with torch.enable_grad():
             x_c, hyper_in, inj_w = layer.attn_hyper_connection(x)
@@ -403,6 +446,9 @@ def run_r9_stack_backward(
     check_lse_finite: bool = False,
     force_all_gpu: bool = False,
     enable_cuda_transfer_timing: bool = True,
+    replay_topg: dict[int, torch.Tensor] | None = None,
+    moe_route_ctx: MoERouteContext | None = None,
+    capture_qsa_routes: bool = False,
 ) -> dict[str, Any]:
     """Execute full R9 forward + chunked CE + backward with honest CUDA-event transfer telemetry.
 
@@ -447,6 +493,8 @@ def run_r9_stack_backward(
 
     if pinned_pool is not None:
         pinned_pool.release_all()
+    if moe_route_ctx is not None:
+        moe_route_ctx.reset_all()
 
     torch.cuda.reset_peak_memory_stats()
     torch.cuda.synchronize()
@@ -454,6 +502,7 @@ def run_r9_stack_backward(
 
     # --- FORWARD ---
     h_cur = h15_cpu.to("cuda", non_blocking=True)
+    captured_qsa: dict[int, torch.Tensor] = {}
     for pos, li in enumerate(layer_indices):
         layer = layers[li]
         if pos in gpu_stored:
@@ -477,12 +526,23 @@ def run_r9_stack_backward(
             copy_events[pos] = ev_done
 
         if layer.layer_type == "linear_attention":
-            h_next, meta = gdn_layer_forward_segmented(layer, h_cur, seg_size=seg_size, delta_fn=delta_fn)
+            h_next, meta = gdn_layer_forward_segmented(
+                layer, h_cur, seg_size=seg_size, delta_fn=delta_fn,
+                layer_idx=li, moe_route_ctx=moe_route_ctx,
+            )
         else:
+            injected_topg = (
+                _align_replay_topg_to_seq_len(replay_topg[li], T, h_cur.device)
+                if (replay_topg is not None and li in replay_topg)
+                else None
+            )
             h_next, meta = qsa_layer_forward_segmented(
                 layer, h_cur, cos_gpu, sin_gpu,
                 seg_size=seg_size, indexer_tf32=indexer_tf32, check_lse_finite=check_lse_finite,
+                cached_topg=injected_topg, layer_idx=li, moe_route_ctx=moe_route_ctx,
             )
+            if capture_qsa_routes and meta.get("topg") is not None:
+                captured_qsa[li] = meta["topg"].clone()
         layer_saved[pos] = meta
 
         if pos in host_stored:
@@ -497,6 +557,13 @@ def run_r9_stack_backward(
     del h_cur
 
     # --- BACKWARD ---
+    # Disable capture during backward recomputation while keeping span-addressed replay active.
+    if moe_route_ctx is not None:
+        prev_capture = moe_route_ctx.capture
+        moe_route_ctx.capture = False
+        moe_route_ctx.clear_spans()
+    else:
+        prev_capture = False
     prefetched: dict[int, tuple[torch.Tensor, torch.cuda.Event]] = {}
     cached_h_prev: tuple[int, torch.Tensor] | None = None
 
@@ -562,21 +629,30 @@ def run_r9_stack_backward(
             if prev not in gpu_store:
                 cached_h_prev = (prev, h_prev)
             maybe_prefetch(pos - 2)
-            prev_layer = layers[layer_indices[prev]]
+            prev_li = layer_indices[prev]
+            prev_layer = layers[prev_li]
             if prev_layer.layer_type == "linear_attention":
-                h_in, _ = gdn_layer_forward_segmented(prev_layer, h_prev, seg_size=seg_size, delta_fn=delta_fn)
+                h_in, _ = gdn_layer_forward_segmented(
+                    prev_layer, h_prev, seg_size=seg_size, delta_fn=delta_fn,
+                    layer_idx=prev_li, moe_route_ctx=moe_route_ctx,
+                )
             else:
                 h_in, _ = qsa_layer_forward_segmented(
                     prev_layer, h_prev, cos_gpu, sin_gpu,
                     seg_size=seg_size, indexer_tf32=indexer_tf32, check_lse_finite=check_lse_finite,
                     cached_topg=layer_saved[prev]["topg"].cuda() if layer_saved[prev]["topg"] is not None else None,
+                    layer_idx=prev_li, moe_route_ctx=moe_route_ctx,
                 )
 
         if layer.layer_type == "linear_attention":
-            gdn_layer_backward_segmented(layer, h_in, dh, meta, delta_fn=delta_fn)
+            gdn_layer_backward_segmented(
+                layer, h_in, dh, meta, delta_fn=delta_fn,
+                layer_idx=li, moe_route_ctx=moe_route_ctx,
+            )
         else:
             qsa_layer_backward_segmented(
-                layer, h_in, dh, cos_gpu, sin_gpu, meta, seg_size=seg_size, check_lse_finite=check_lse_finite
+                layer, h_in, dh, cos_gpu, sin_gpu, meta, seg_size=seg_size, check_lse_finite=check_lse_finite,
+                layer_idx=li, moe_route_ctx=moe_route_ctx,
             )
 
         del h_in
@@ -596,7 +672,10 @@ def run_r9_stack_backward(
     peak_reserved = round(torch.cuda.max_memory_reserved() / (1024**3), 2)
     transfer_stats = xfer.summarize_after_sync()
 
-    return {
+    if moe_route_ctx is not None:
+        moe_route_ctx.capture = prev_capture
+
+    result: dict[str, Any] = {
         "loss": round(loss_val, 6),
         "n_sup": n_sup,
         "T": T,
@@ -613,3 +692,102 @@ def run_r9_stack_backward(
         "prefetch_enabled": prefetch_enabled,
         "transfers": transfer_stats,
     }
+    if capture_qsa_routes:
+        result["qsa_routes"] = captured_qsa
+    if moe_route_ctx is not None and moe_route_ctx.capture:
+        result["moe_routes"] = moe_route_ctx.get_captured_routes()
+        result["moe_weights"] = moe_route_ctx.get_captured_weights()
+    return result
+
+
+@torch.no_grad()
+def run_r9_stack_logprobs_and_routes(
+    layers: nn.ModuleList,
+    layer_indices: list[int],
+    hc_mixer: nn.Module,
+    lm_head: nn.Module,
+    h15: torch.Tensor,
+    cos: torch.Tensor,
+    sin: torch.Tensor,
+    token_ids: torch.Tensor,
+    *,
+    delta_fn: Any,
+    response_mask: torch.Tensor | None = None,
+    seg_size: int = 32768,
+    ce_chunk_toks: int = 2048,
+    indexer_tf32: bool = False,
+    check_lse_finite: bool = False,
+    replay_topg: dict[int, torch.Tensor] | None = None,
+    moe_route_ctx: MoERouteContext | None = None,
+    capture_qsa_routes: bool = True,
+    vocab_probe_positions: list[int] | tuple[int, ...] | None = None,
+) -> dict[str, Any]:
+    """Forward-only R9 suffix scoring for cross-engine logprob forensics, route capture, and E_update.
+
+    Computes exact FP32 next-token log-probabilities without backward activation storage or
+    materializing `[T, V]` FP32 logits. Works on CUDA (H200) or CPU (unit tests).
+    """
+    dev = lm_head.weight.device
+    h_cur = h15.to(device=dev, non_blocking=(dev.type == "cuda"))
+    T = int(h_cur.shape[1])
+    cos_dev = cos.to(device=dev)
+    sin_dev = sin.to(device=dev)
+
+    if moe_route_ctx is not None:
+        moe_route_ctx.reset_all()
+
+    t0 = time.perf_counter()
+    captured_qsa: dict[int, torch.Tensor] = {}
+    for li in layer_indices:
+        layer = layers[li]
+        if layer.layer_type == "linear_attention":
+            h_cur, _ = gdn_layer_forward_segmented(
+                layer, h_cur, seg_size=seg_size, delta_fn=delta_fn,
+                layer_idx=li, moe_route_ctx=moe_route_ctx,
+            )
+        else:
+            injected_topg = (
+                _align_replay_topg_to_seq_len(replay_topg[li], T, dev)
+                if (replay_topg is not None and li in replay_topg)
+                else None
+            )
+            h_cur, meta = qsa_layer_forward_segmented(
+                layer,
+                h_cur,
+                cos_dev,
+                sin_dev,
+                seg_size=seg_size,
+                indexer_tf32=indexer_tf32,
+                check_lse_finite=check_lse_finite,
+                cached_topg=injected_topg,
+                layer_idx=li,
+                moe_route_ctx=moe_route_ctx,
+            )
+            if capture_qsa_routes and meta.get("topg") is not None:
+                captured_qsa[li] = meta["topg"].clone()
+
+    logprobs, vocab_probes = chunked_next_token_logprobs(
+        h_cur,
+        hc_mixer,
+        lm_head,
+        token_ids,
+        response_mask=response_mask,
+        chunk_toks=ce_chunk_toks,
+        seg_mixer=seg_size,
+        vocab_probe_positions=vocab_probe_positions,
+    )
+    if dev.type == "cuda":
+        torch.cuda.synchronize()
+    wall_s = time.perf_counter() - t0
+
+    out: dict[str, Any] = {
+        "logprobs": logprobs,
+        "vocab_probes": vocab_probes,
+        "qsa_routes": captured_qsa,
+        "T": T,
+        "wall_s": round(wall_s, 4),
+    }
+    if moe_route_ctx is not None and moe_route_ctx.capture:
+        out["moe_routes"] = moe_route_ctx.get_captured_routes()
+        out["moe_weights"] = moe_route_ctx.get_captured_weights()
+    return out

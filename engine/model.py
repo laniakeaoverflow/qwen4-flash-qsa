@@ -17,13 +17,22 @@ from __future__ import annotations
 
 import gc
 import json
+import re
 import time
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+
+QSA_ONLY_LORA_TARGET_SUFFIXES: tuple[str, ...] = (
+    ".self_attn.q_proj",
+    ".self_attn.k_proj",
+    ".self_attn.v_proj",
+    ".self_attn.o_proj",
+)
 
 DEFAULT_LORA_TARGET_SUFFIXES: tuple[str, ...] = (
     ".self_attn.q_proj",
@@ -37,6 +46,198 @@ DEFAULT_LORA_TARGET_SUFFIXES: tuple[str, ...] = (
     ".mlp.shared_expert.up_proj",
     ".mlp.shared_expert.down_proj",
 )
+
+_SHARD_LAYER_RE = re.compile(r"(?:^|\.)layers\.(\d+)\.")
+
+
+@dataclass(frozen=True)
+class SuffixShardPlan:
+    """Minimal shard loading plan skipping L0..L(start_layer-1), visual, embed, and CPU PLE shards."""
+
+    start_layer: int
+    total_shards: int
+    required_shards: tuple[str, ...]
+    skipped_shards: tuple[str, ...]
+    required_keys_count: int
+    skipped_keys_count: int
+    skipped_ple_keys: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def build_suffix_shard_plan(
+    snapshot_dir: str | Path,
+    *,
+    start_layer: int = 16,
+) -> SuffixShardPlan:
+    """Inspect `model.safetensors.index.json` to determine which shards are needed for L(start_layer)..L39.
+
+    Eliminates reading the 40.96 GB PLE shards, L0..L(start_layer-1) weights, visual encoder, and
+    `embed_tokens` when running suffix-only RL or cross-engine replay with captured `h15`.
+    """
+    snap = Path(snapshot_dir)
+    index_path = snap / "model.safetensors.index.json"
+    if not index_path.is_file():
+        raise FileNotFoundError(f"Missing safetensors index: {index_path}")
+    weight_map: dict[str, str] = json.loads(index_path.read_text(encoding="utf-8"))["weight_map"]
+
+    all_shards = set(weight_map.values())
+    req_shards: set[str] = set()
+    req_keys = 0
+    skip_keys = 0
+    ple_keys: list[str] = []
+
+    for key, shard in weight_map.items():
+        if ".ngram_embedding" in key or ".ple." in key:
+            ple_keys.append(key)
+            skip_keys += 1
+            continue
+        if ".visual." in key or key.startswith("visual.") or "embed_tokens" in key:
+            skip_keys += 1
+            continue
+        m = _SHARD_LAYER_RE.search(key)
+        if m is not None:
+            li = int(m.group(1))
+            if li < start_layer:
+                skip_keys += 1
+                continue
+        req_shards.add(shard)
+        req_keys += 1
+
+    skipped = sorted(all_shards - req_shards)
+    return SuffixShardPlan(
+        start_layer=start_layer,
+        total_shards=len(all_shards),
+        required_shards=tuple(sorted(req_shards)),
+        skipped_shards=tuple(skipped),
+        required_keys_count=req_keys,
+        skipped_keys_count=skip_keys,
+        skipped_ple_keys=tuple(sorted(ple_keys)),
+    )
+
+
+class MoERouteContext:
+    """Explicit span-addressed per-layer controller for capturing and replaying MoE Top-K routes.
+
+    Why explicit `(start, end)` spans instead of an implicit cursor?
+      - `gdn_layer_backward_segmented` walks segments in reverse order (`len(spans)-1 .. 0`),
+        and skipped-layer activation recomputation invokes an extra forward pass on `pos - 1`.
+      - Addressing `replay_routes[layer_idx][start:end]` via `set_span(layer_idx, s, e)` guarantees
+        exact token-to-route alignment under forward, reverse-segment backward, and recomputation.
+    """
+
+    def __init__(
+        self,
+        *,
+        capture: bool = False,
+        replay_routes: dict[int, torch.Tensor] | None = None,
+        replay_weights: dict[int, torch.Tensor] | None = None,
+    ) -> None:
+        self.capture = bool(capture)
+        self.replay_routes: dict[int, torch.Tensor] = (
+            {int(k): v.detach().cpu().contiguous() for k, v in replay_routes.items()}
+            if replay_routes is not None
+            else {}
+        )
+        self.replay_weights: dict[int, torch.Tensor] = (
+            {int(k): v.detach().cpu().contiguous() for k, v in replay_weights.items()}
+            if replay_weights is not None
+            else {}
+        )
+        self._active_spans: dict[int, tuple[int, int]] = {}
+        self._captured_indices: dict[int, dict[int, torch.Tensor]] = {}
+        self._captured_weights: dict[int, dict[int, torch.Tensor]] = {}
+
+    def set_span(self, layer_idx: int, start: int, end: int) -> None:
+        self._active_spans[int(layer_idx)] = (int(start), int(end))
+
+    def clear_spans(self) -> None:
+        self._active_spans.clear()
+
+    def clear_captures(self) -> None:
+        self._captured_indices.clear()
+        self._captured_weights.clear()
+
+    def reset_all(self) -> None:
+        self.clear_spans()
+        self.clear_captures()
+
+    def step_layer(
+        self,
+        layer_idx: int,
+        top_k_index: torch.Tensor,
+        top_k_weights: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Apply explicit span capture and optional replay override for `layer_idx`."""
+        M = int(top_k_index.shape[0])
+        cur, end = self._active_spans.get(layer_idx, (0, M))
+        if (end - cur) != M:
+            raise ValueError(
+                f"MoERouteContext span mismatch on L{layer_idx}: active span [{cur}:{end}) has length "
+                f"{end - cur}, but MoE received M={M} tokens"
+            )
+
+        if self.capture:
+            self._captured_indices.setdefault(layer_idx, {})[cur] = top_k_index.detach().cpu().to(torch.int64)
+            self._captured_weights.setdefault(layer_idx, {})[cur] = top_k_weights.detach().cpu().to(torch.float32)
+
+        if layer_idx not in self.replay_routes:
+            return top_k_index, top_k_weights
+
+        src_idx = self.replay_routes[layer_idx]
+        t_avail = int(src_idx.shape[0])
+        if cur >= t_avail:
+            return top_k_index, top_k_weights
+
+        take_end = min(end, t_avail)
+        n_rep = take_end - cur
+        rep_idx = src_idx[cur:take_end].to(device=top_k_index.device, dtype=top_k_index.dtype)
+        if n_rep < M:
+            out_idx = top_k_index.clone()
+            out_idx[:n_rep].copy_(rep_idx)
+        else:
+            out_idx = rep_idx
+
+        if layer_idx in self.replay_weights:
+            src_w = self.replay_weights[layer_idx]
+            rep_w = src_w[cur:take_end].to(device=top_k_weights.device, dtype=top_k_weights.dtype)
+            if n_rep < M:
+                out_w = top_k_weights.clone()
+                out_w[:n_rep].copy_(rep_w)
+            else:
+                out_w = rep_w
+        else:
+            out_w = top_k_weights
+
+        return out_idx, out_w
+
+    def get_captured_routes(self) -> dict[int, torch.Tensor]:
+        out: dict[int, torch.Tensor] = {}
+        for li, by_start in sorted(self._captured_indices.items()):
+            out[li] = torch.cat([by_start[s] for s in sorted(by_start)], dim=0).contiguous()
+        return out
+
+    def get_captured_weights(self) -> dict[int, torch.Tensor]:
+        out: dict[int, torch.Tensor] = {}
+        for li, by_start in sorted(self._captured_weights.items()):
+            out[li] = torch.cat([by_start[s] for s in sorted(by_start)], dim=0).contiguous()
+        return out
+
+
+def recompute_replayed_gate_weights(
+    router_logits: torch.Tensor,   # [M, E]
+    replayed_expert_ids: torch.Tensor,  # [M, K] int64
+    *,
+    norm_topk_prob: bool = True,
+) -> torch.Tensor:
+    """Gather exact softmax probabilities from `router_logits` at `replayed_expert_ids` (true MoE-R3)."""
+    probs = F.softmax(router_logits.float(), dim=-1)
+    gathered = probs.gather(-1, replayed_expert_ids.to(device=probs.device, dtype=torch.int64))
+    if norm_topk_prob:
+        denom = gathered.sum(dim=-1, keepdim=True).clamp(min=1e-20)
+        gathered = gathered / denom
+    return gathered.to(router_logits.dtype)
 
 
 def _rotate_half(x: torch.Tensor) -> torch.Tensor:
@@ -114,16 +315,27 @@ def grouped_mm_experts_forward(
     raise ValueError(f"Unknown combine_mode: {combine_mode!r}")
 
 
-def patch_moe_grouped_mm(layers: nn.ModuleList, layer_indices: list[int], enable: bool = True) -> None:
-    """Patch MoE expert blocks on selected layers to use atomic-free forward combine."""
+def patch_moe_grouped_mm(
+    layers: nn.ModuleList,
+    layer_indices: list[int],
+    enable: bool = True,
+    *,
+    combine_mode: str = "bijection_fp32",
+    route_ctx: MoERouteContext | None = None,
+) -> None:
+    """Patch MoE expert blocks on selected layers to use atomic-free combine and optional route replay."""
     for li in layer_indices:
         exp = layers[li].mlp.experts
         if not hasattr(exp, "_orig_eager_forward"):
             exp._orig_eager_forward = exp.forward
         if enable:
-            def _make_fwd(m: nn.Module):
-                return lambda h, idx, w: grouped_mm_experts_forward(m, h, idx, w)
-            exp.forward = _make_fwd(exp)
+            def _make_fwd(m: nn.Module, layer_id: int):
+                def _fwd(h: torch.Tensor, idx: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
+                    if route_ctx is not None:
+                        idx, w = route_ctx.step_layer(layer_id, idx, w)
+                    return grouped_mm_experts_forward(m, h, idx, w, combine_mode=combine_mode)
+                return _fwd
+            exp.forward = _make_fwd(exp, li)
         else:
             exp.forward = exp._orig_eager_forward
 
@@ -218,6 +430,9 @@ def load_suffix_model_with_fp32_lora(
     lora_alpha: int = 64,
     seed: int = 42,
     init_nonzero_b_std: float = 0.0,
+    target_suffixes: tuple[str, ...] = DEFAULT_LORA_TARGET_SUFFIXES,
+    combine_mode: str = "bijection_fp32",
+    route_ctx: MoERouteContext | None = None,
 ) -> tuple[nn.Module, list[tuple[str, nn.Parameter]], dict[str, Any]]:
     """Load Qwen4-35B-A3B L16..L39 to GPU, discard L0..L15/visual/embed, and attach FP32 LoRA.
 
@@ -255,7 +470,9 @@ def load_suffix_model_with_fp32_lora(
     gc.collect()
     torch.cuda.empty_cache()
 
-    targets = select_lora_target_modules(model, start_layer=start_layer)
+    targets = select_lora_target_modules(
+        model, start_layer=start_layer, target_suffixes=target_suffixes
+    )
     torch.manual_seed(seed)
     model = get_peft_model(
         model,
@@ -282,7 +499,13 @@ def load_suffix_model_with_fp32_lora(
     n_patched = patch_bf16_cast_lora(model, enable=True)
     active_lm = model.get_base_model().model.language_model
     layer_indices = list(range(start_layer, len(active_lm.layers)))
-    patch_moe_grouped_mm(active_lm.layers, layer_indices, enable=True)
+    patch_moe_grouped_mm(
+        active_lm.layers,
+        layer_indices,
+        enable=True,
+        combine_mode=combine_mode,
+        route_ctx=route_ctx,
+    )
 
     stats = {
         "load_s": round(time.perf_counter() - t0, 2),
