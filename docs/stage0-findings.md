@@ -1,7 +1,7 @@
 # Stage-0 H200 Pilot Findings & Audit: Train–Inference Fidelity on `Qwen4-35B-A3B`
 
 - **Stage-0 Status**: **8 / 8 Stage-0 Engineering Gates PASSED** ([`stage0_gate_report.md`](../results/stage0_h200/stage0_gate_report.md))
-- **Strategic Decision (Post-Audit)**: **GO Stage-1A / `v0.2.0`** (within remaining `$19.43` Vast.ai balance, zero top-up) · **HOLD `$200` Stage-1B top-up** until Stage-1A resolves the five methodological caveats documented below.
+- **Follow-Up Status**: All five Stage-0 caveats documented below were resolved in Stage-1A; see [`stage1a-causal-report.md`](stage1a-causal-report.md) for the final `v0.2.0` measurements.
 - **Hardware & Cost**: 1× NVIDIA H200 NVL (140 GiB HBM3e, SM90), `$3.662/hr`, **total Stage-0 spend `$6.43`** (64% under `$17.75` cap; instance destroyed immediately after artifact download, `$0.00/hr` verified, `$19.43` credit remaining).
 - **Pinned Artifacts**:
   - Model: `Qwen/Qwen4-35B-A3B` (`c93e56b88723044caa5fb44d752795e41f7a0cc8`), BF16 weights, CPU-pinned PLE
@@ -23,7 +23,7 @@ Stage-0 established real single-H200 BF16 serving + suffix training parity diagn
      - `T = 4,097`: back-to-back prefill repeat diverges to `h15 rel_l2 = 2.75%`, `L19` QSA exact-set `52.9%` (`sym_diff_max = 80`), `L39` MoE exact-set `82.7%`, `max|Δ_t| = 1.81–2.17`, K3 proxy `0.0632`, ESS proxy `0.777`.
      - `T = 16,384`: back-to-back prefill repeat diverges to `h15 rel_l2 = 3.89%`, `L19` QSA exact-set `13.3%` (`sym_diff_max = 398/512`), `L39` MoE exact-set `66.3%`, `max|Δ_t| = 2.56`, K3 proxy `0.0896`, ESS proxy `0.527`.
    - Direct microtest of `torch.ops._C.persistent_topk` (dispatched on SM90 H200 prefill because `flashinfer_gvr2` requires SM100 and `cooperative_topk` requires `rows ≤ 64`): `100.0%` exact set agreement with `torch.topk`, but only `1.32%` ordered agreement across 2,046 sparse rows (`visible_blocks > 512`). Because `QWEN4_EXP_QSA_TRITON` accumulates online softmax in index order, non-canonical index ordering propagates through 40 hybrid MoE/QSA layers (related upstream mechanism documented in `vllm-project/vllm#54521`).
-   - Sorting sparse rows ascending (`visible_blocks > block_topk`) restores **`0.000000` bitwise identical repeatability** across `T ∈ {2051, 2052, 4097, 16384}` (4,096/4,096 and 16,383/16,383 tokens exact). Stage-1A will run 100-repeat identical-logit and frozen-QKV index-permutation tests plus synchronized timing benchmarks before contributing upstream to `#54521`.
+   - Sorting sparse rows ascending (`visible_blocks > block_topk`) restores **`0.000000` bitwise identical repeatability** across `T ∈ {2051, 2052, 4097, 16384}` (4,096/4,096 and 16,383/16,383 tokens exact) on these tie-free prompts. Stage-1A followed up with 100-repeat identical-logit, frozen-QKV permutation, and synchronized timing checks (note: sorting alone does not resolve exact cutoff ties; upstream vLLM tracks full canonicalization with tie-breaking in `#67044` / `#74025` / `#74070`).
 2. **Active QSA Linear LoRA Non-Determinism & `--enable-lora` Configuration Confound**:
    - At `T = 2,051` (`0.000000` repeatability floor), toggling `--enable-lora` with **no active adapter** flips `fuse_indexer_projection: true → false`, swaps `Qwen4ExpQSAQKVIndexerLinear`/`MoERunner` for LoRA wrappers, and shifts logprobs by `mean|Δ_t| = 0.1162`, `max = 0.668`, K3 proxy `0.0162` (zero-delta LoRA `B=0` matches inactive LoRA to 17 decimal places). Any dynamic-LoRA comparison must baseline against `lora_enabled_inactive` / `zero_delta`, never `enable_lora=False`.
    - Activating a non-zero rank-32 QSA linear LoRA on the MoE backbone introduced `max|Δ_t| = 0.565` (`mean = 0.075`, K3 proxy `0.00826`) repeat discrepancy under default split-K atomic accumulation in `vllm/lora/ops/triton_ops/lora_shrink_op.py` (upstream context: `vllm#70061` / `PR#70197` / `--lora-split-k-reduction`). Enabling deterministic kernel reduction (`use_lora_kernel_reduction = True`) restored **`0.000000` bitwise repeatability** at both `T = 2,051` and `T = 4,097`.
@@ -66,10 +66,6 @@ Following a rigorous code-level peer audit, **five Stage-0 methodological limita
 
 ---
 
-## Next Step: Stage-1A Plan (`$16.48` Inside Remaining `$19.43` Balance — Zero Top-Up)
+## Completed Follow-Up: Stage-1A (`v0.2.0`)
 
-Before considering any `$200` Stage-1B online RLVR top-up, execute three clean, confounder-free experiments on 1×H200 (~4.5 hours = `$16.48`, retaining `$2.95` contingency):
-
-1. **Kernel Reproducer & Overhead Suite (60 min, `$3.66`)**: 100-repeat identical-logit test on `persistent_topk`, frozen-QKV index-permutation attention test, `511/512/513` & `64/65`-row boundary checks, synchronized median/p95 overhead at `4K/16K/32K`, and 3×3 LoRA reduction matrix (`atomic / split_k=1 / kernel` × `inactive / zero / active r32`).
-2. **Corrected 8-Arm Replay Factorial (90 min, `$5.49`)**: 8 independent prompts × `{4097, 16384}`, 128 sampled tokens, fixed deterministic serving, separately labeled decode vs prefill captures, testing **all 8 arms** (`Native, H, M, Q, HM, HQ, MQ, HMQ`) with fixed differentiable MoE weight gather — specifically testing whether **`M-only`** eliminates `16 KB/tok` `h15` transfer!
-3. **Genuine Paired Update-Fidelity Experiment (120 min, `$7.32`)**: 4 verifiable code-repair problems × 4 sampled completions scored by [`rlvr/sandbox.py`](../rlvr/sandbox.py), exact LOO advantages, cloned policy+AdamW states trained separately under `H`, `HM`, and `HMQ` (`lr=0` negative control + `lr=2e-5`), evaluated with identical natural before/after scorers on disjoint held-out probes + full end-to-end synchronization wall-clock timing.
+All three planned Stage-1A follow-ups (kernel isolation & 3×3×2 LoRA×QSA matrix, corrected 8-arm decode-rollout replay factorial, and paired micro-step code-repair RLOO diagnostics) were executed on 1×H200 for `$9.41` and are reported with full scope caveats in [`stage1a-causal-report.md`](stage1a-causal-report.md).

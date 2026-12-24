@@ -2,9 +2,9 @@
 
 **Direct-gather Triton sparse attention and single-H200 extreme-context (`16K–842K`) FP32-LoRA training for `Qwen4-35B-A3B`.**
 
-`Qwen4-35B-A3B` · BF16 base · FP32 LoRA · Frozen `L0–L15` prefix cache · Trainable `L16–L39` suffix · Verified on `1× NVIDIA H200` (`49/49` tests passing)
+`Qwen4-35B-A3B` · BF16 base · FP32 LoRA · Frozen `L0–L15` prefix cache · Trainable `L16–L39` suffix · Verified on `1× NVIDIA H200` (`52` CPU unit tests + `30` H200 GPU gates)
 
-[Triton Kernel](flash_qsa/triton_flash_qsa.py) · [Mathematical Contract](docs/kernel-contract.md) · [Engineering Report](docs/engineering-report.md) · [H200 Artifacts](results/h200/) · [Tests](tests/) · [Reproduce](repro.sh)
+[Triton Kernel](flash_qsa/triton_flash_qsa.py) · [Mathematical Contract](docs/kernel-contract.md) · [Engineering Report (`v0.1.0`)](docs/engineering-report.md) · [Train–Inference Fidelity (`v0.2.0`)](docs/stage1a-causal-report.md) · [H200 Artifacts](results/) · [Tests](tests/) · [Reproduce](repro.sh)
 
 ---
 
@@ -128,6 +128,22 @@ Full measurements, derivations, and all 4 figures are in [docs/engineering-repor
 
 ---
 
+## `v0.2.0` Train–Inference Fidelity Forensics (`vLLM ↔ qwen4-flash-qsa`)
+
+In `v0.2.0`, we added cross-engine numerical diagnostics between `vLLM` (`0.1.dev26393+gf247de72b`, `enforce_eager=True`) and our `L16–L39` QSA-only FP32-LoRA suffix trainer on `Qwen/Qwen4-35B-A3B` (full tables, figures, and scope caveats in [docs/stage1a-causal-report.md](docs/stage1a-causal-report.md) and [docs/stage0-findings.md](docs/stage0-findings.md); raw JSONs in [results/stage1a_h200/](results/stage1a_h200/)):
+
+1. **SM90 Repeatability Isolation & Local 2×2 LoRA×QSA Matrix**:
+   - On 100 repeats of identical logits (0 cutoff ties), `persistent_topk` keeps `100.0%` set match vs `torch.topk` while ordered match drops from `100%` (`visible ≤ 512`) to `4.24%` (`513`) and `0.000%` (`4096`); permuting identical top-512 sets on frozen `Q, K, V` changes `43.2%` of BF16 outputs in a single QSA layer (`rel_l2 = 0.263%`).
+   - Using local monkeypatches on `vLLM 0.1.dev26393` ([`forensics/stage1a_kernel_suite.py`](forensics/stage1a_kernel_suite.py)), combining deterministic LoRA shrink reduction with canonical QSA block sorting drives all 12/12 cells (`{2K, 4K} × {inactive, zero, active_r32}`) to `0.0000` single-shape repeat diff, whereas enabling only one leaves `max|Δ| = 1.683` (`atomic + sortON`) or `4.274` (`kernel + sortOFF`) at `T = 4,097`.
+   - *Upstream context*: Upstream `vllm-project/vllm` already merged `--lora-split-k-reduction kernel` (`#70197`) and tracks full sparse-indexer top-k canonicalization with cutoff tie-breaking in open PRs (`#67044`, `#74025`, `#74070`). Our local sort does not handle cutoff ties and is used only as an experimental isolation hook.
+2. **8-Arm Static Replay Factorial (`n=8` Prompts, True Decode Rollouts, `T ∈ {4097, 16384}`)**:
+   - MoE expert-ID replay (`M`, `192 B/tok`, related to Rollout Routing Replay / R3) beats `L15` hidden-state replay (`H`, `16,384 B/tok`, specific to our suffix trainer) at both `4K` (median K3 `0.01231` vs `0.01415`) and `16K` (`0.00291` vs `0.00923`, vs `Native` `0.04479 / 0.02460`).
+   - Combining `HM` (`16,576 B/tok`) reaches median K3 `0.00071` (`4K`) and `0.00061` (`16K`). Replaying QSA sparse block indices (`Q`, `6,144 B/tok`) does not improve parity (`Q-only` is slightly worse than `Native`, and `HMQ` adds no gain over `HM`).
+3. **Micro-Step Paired RLOO Diagnostics (16 Rollouts, 1–3 Steps)**:
+   - On 4 mixed-reward code-repair problems (`16` rollouts) trained from cloned `B=0` QSA-only suffix LoRA states, toggling MoE replay shifts the parameter update (`cos(Δθ_H, Δθ_HM) = 0.819 / 0.883` vs `cos(Δθ_HM, Δθ_HMQ) = 0.953 / 0.986`). Out-of-domain 512-token WikiText probe `E_update` remained `1.09–1.54` across nonzero arms (`null_lr0 = 0.0000`); see [docs/stage1a-causal-report.md](docs/stage1a-causal-report.md) for denominator caveats and why no causal claim or RL convergence claim is made from this micro-step probe.
+
+---
+
 ## Complementary Ecosystem Positioning
 
 | Project | Primary Focus |
@@ -167,7 +183,7 @@ If this kernel, single-H200 training engine, or GPU systems analysis helps your 
 @software{qwen4_flash_qsa_2026,
   title   = {qwen4-flash-qsa: Direct-Gather Triton Flash-QSA and Single-H200 Extreme-Context Training for Qwen4-35B-A3B},
   year    = {2026},
-  version = {0.1.0},
+  version = {0.2.0},
   license = {Apache-2.0}
 }
 ```

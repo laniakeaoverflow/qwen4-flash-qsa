@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qwen4-flash-qsa"
-version = "0.1.0"
+version = "0.2.0"
 description = "Direct-gather Triton Flash-QSA sparse attention kernel and single-H200 extreme-context (up to 842K tokens) FP32-LoRA training engine for Qwen4-35B-A3B."
 readme = "README.md"
 license = { file = "LICENSE" }

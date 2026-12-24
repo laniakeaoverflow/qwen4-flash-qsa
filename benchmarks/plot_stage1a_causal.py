@@ -131,7 +131,7 @@ def plot_fig1_kernel(rdir: Path, odir: Path) -> Path:
     ax3.set_yticklabels([r[2] for r in row_specs], fontsize=8.0)
     ax3.set_title("C. LoRA × QSA Double Dissociation (Max |Δ|)")
 
-    fig.suptitle("Stage-1A Exp 0: Upstream Kernel Isolation, +0.29–0.77% E2E Sort Overhead & 2×2 Determinism Matrix", fontsize=12.4, fontweight="bold", y=1.03)
+    fig.suptitle("Stage-1A Exp 0: Kernel Isolation, +0.29–0.77% E2E Sort Overhead & 2×2 Determinism Matrix", fontsize=12.4, fontweight="bold", y=1.03)
     out_path = odir / "fig1_kernel_determinism_and_overhead.png"
     fig.savefig(out_path)
     plt.close(fig)
